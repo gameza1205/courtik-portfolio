@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta property="og:title" content="Courtik — портфолио Даниила">
+  <meta property="og:description" content="Сайты, приложения и Telegram-боты. Посмотрите интерактивные демо и выберите план работ.">
+  <meta name="description" content="Даниил, Courtik — веб-разработчик. Интерактивные примеры сайтов и приложений, план работы над проектом и связь в Telegram.">
+  <title>Courtik — Даниил, веб-разработчик</title>
+  <link rel="icon" href="art/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/Manrope_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" as="image" href="art/courtik.webp" fetchpriority="high">
+  <link rel="stylesheet" href="ui.css">
+  <script defer src="scene.js"></script>
+  <script defer src="chain.js"></script>
+  <script defer src="main.js"></script>
+<script type="module" src="models.js"></script></head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <defs>
+    <symbol id="i-telegram" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M21.5 2.9c.8-.3 1.6.1 1.3 1.5l-3.5 16.3c-.2 1.2-1 1.5-2 .9l-5.3-4-2.6 2.5c-.3.3-.5.5-1.1.5l.4-5.5 10-9c.4-.4-.1-.6-.6-.3L5.8 13.5.6 11.9c-1.1-.3-1.1-1.1.3-1.6Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.6a8.9 8.9 0 0 1-9.2 9A10 10 0 0 1 7 19.4l-4.9 1.3L3.5 16a8.8 8.8 0 0 1-1-4.4 9.3 8.9 0 0 1 18.5 0Z"/><path d="M8 11.8h.1m3.7 0h.1m3.7 0h.1" stroke-width="2.4"/></symbol>
+    <symbol id="i-tiles" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.8a5 5 0 0 0 7.3 0l3.2-3.3a5 5 0 0 0-7.1-7.1L11 5.8M14 10.2a5 5 0 0 0-7.3 0l-3.2 3.3a5 5 0 0 0 7.1 7.1l2.4-2.4"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 30"><rect x="3" y="1.5" width="18" height="27" rx="9"/><path d="M12 7v5" stroke="var(--red)" stroke-width="2.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4h4v16H6zm8 0h4v16h-4z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.2v17.6L21 12z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M4 16.5V5.8A2.8 2.8 0 0 1 6.8 3H16"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.7V12l3.6 2.4"/></symbol>
+   </defs>
+  </svg>
+  <a class="skip" href="#projects">Перейти к проектам</a>
+  <header class="mast">
+    <div class="wrap mast-in">
+      <a class="brand" href="#home" aria-label="Courtik, на главную"><img src="art/icon.svg" width="48" height="40" alt="">Courtik</a>
+      <nav class="nav" id="nav" aria-label="Меню">
+        <a href="#home" class="active" aria-current="location">Главная</a>
+        <a href="#projects">Проекты</a>
+        <a href="#plan">План работ</a>
+        <a href="#contact">Контакты</a>
+      </nav>
+      <div class="head-actions">
+        <a class="btn head-telegram" href="https://t.me/HmWhoAreYou" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-telegram"/></svg>Telegram</a>
+        <button class="round mobile-nav" type="button" aria-expanded="false" aria-label="Открыть меню" aria-controls="nav"><svg class="icon"><use href="#i-menu"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="home" aria-label="Обо мне">
+      <div class="stage">
+        <canvas id="back" class="fx" aria-hidden="true"></canvas>
+        <div class="actor" aria-hidden="true">
+          <img class="portrait" src="art/courtik.webp" alt="" width="1254" height="1254" fetchpriority="high" draggable="false">
+        </div>
+        <canvas id="front" class="fx" aria-hidden="true"></canvas>
+      </div>
+      <div class="wrap hero-in">
+        <div class="intro">
+          <p class="hello"><span aria-hidden="true"></span>Привет, я Даниил</p>
+          <h1 aria-label="Courtik">Cour<span class="kerning">t</span>ik<span class="period" aria-hidden="true">.</span></h1>
+          <p class="role">Fullstack-разработчик<span class="caret" aria-hidden="true"></span></p>
+          <p class="about">Разрабатываю сайты, приложения и Telegram-ботов. Помогу собрать прототип и запустить первую версию.</p>
+          <div class="actions">
+            <button type="button" class="btn primary" data-brief>Обсудить проект</button>
+            <a class="btn" href="#projects">Смотреть работы</a>
+          </div>
+        </div>
+        <div class="base">
+          <a class="down" href="#projects"><svg class="mouse" aria-hidden="true"><use href="#i-mouse"/></svg>Листайте вниз</a>
+          <div class="settings">
+            <button type="button" class="switch" aria-haspopup="dialog" title="Рассмотреть цепь со всех сторон"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg><span>Цепь в 3D</span></button>
+            <button type="button" class="round pause" aria-label="Остановить анимацию" title="Остановить анимацию"><svg class="icon"><use href="#i-pause"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div id="chain" aria-hidden="true"></div>
+    <section class="tech" aria-label="Технологии">
+      <div class="wrap tech-in">
+        <div class="technology"><svg viewBox="0 0 38 38" class="ts"><rect x="1" y="1" width="36" height="36" rx="4"/><path d="M7.5 18.8h11m-5.5 0v13m18-11.3c-1.1-2.4-8.3-3.6-8.3 1 0 4.1 9.2 2.2 9.2 7.1 0 4-6.7 4.9-10 .7" fill="none" stroke="#101010" stroke-width="3.1" stroke-linecap="square"/></svg>TypeScript</div>
+        <div class="technology"><svg viewBox="-20 -18 40 36" class="react"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse rx="18.3" ry="7"/><ellipse rx="18.3" ry="7" transform="rotate(60)"/><ellipse rx="18.3" ry="7" transform="rotate(120)"/></g><circle r="3.2"/></svg>React</div>
+        <div class="technology"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="17.5"/><path d="M11 26V10.5l17 22M23 10v12" fill="none" stroke="#101010" stroke-width="2.8" stroke-linejoin="round"/></svg>Next.js</div>
+        <div class="technology"><svg viewBox="0 0 36 40"><path fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.4" d="M18 1.7 34 11v18l-16 9.3L2 29V11Z"/><path fill="none" stroke="currentColor" stroke-width="2.8" d="M13.5 12v13c0 3-4.7 3.5-5.8.8M28 16.5c-.2-4.8-9.8-4.4-9.8 0 0 4.8 10.1 1.5 10.1 6.9 0 4.1-10.2 4.4-10.5-.6"/></svg>Node.js</div>
+        <div class="technology"><svg viewBox="0 0 38 38"><path fill-rule="evenodd" d="M18.5 1C10.8 1 10 3.6 10 6.9V10h9.1v1.3H6.7C2.5 11.3 1 14.6 1 20c0 5 1.8 7.7 5.3 7.7H9v-3.8c0-3.2 2.3-5.7 5.6-5.7h7.8c3.4 0 5.2-1.7 5.2-5.2V6.9C27.6 3.4 26.1 1 18.5 1Zm-5.2 5.2a1.6 1.6 0 1 1 3.2 0 1.6 1.6 0 0 1-3.2 0Z" id="snake"/><use href="#snake" transform="rotate(180 19 19)"/></svg>Python</div>
+        <div class="technology"><svg viewBox="0 0 46 36" class="docker"><path d="M1 17h30c2.4 0 4-.3 5.2-1-2.8-3.6-1.3-7.9-1.3-7.9 3.2 1.2 5.1 4.4 5.2 5.6 2.9-.3 5.6.8 5.6.8-1 2.3-3.8 4.3-7.7 4.1C35.3 28.1 29.6 33 18.4 33 6.6 33 1.9 27.1 1 17ZM4 11h5v4.5H4zm6.4 0h5v4.5h-5zm6.4 0h5v4.5h-5zm6.4 0h5v4.5h-5zm6.4 0h4v4.5h-4zM10.4 5.5h5v4.2h-5zm6.4 0h5v4.2h-5zm6.4 0h5v4.2h-5zm0-5.5h5v4.1h-5z"/></svg>Docker</div>
+      </div>
+    </section>
+    <section id="projects" class="section wrap">
+      <div class="section-title">
+        <h2>Проекты<span>.</span></h2>
+        <span class="overline">Попробуйте демо</span>
+      </div>
+      <div class="portfolio">
+        <button type="button" class="work" data-demo="apex"><span class="visual"><span class="art apex"><img src="art/apex.webp" width="1536" height="1024" loading="lazy" alt="Спортивное купе в тёмной студии"><span class="logotype">APEX<span> /</span></span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          <canvas class="model wheel" aria-hidden="true"></canvas></span><span class="story"><strong>Apex Drive</strong><span>Как меняется цена аренды, если взять купе на неделю и заказать доставку? Проверьте в калькуляторе.</span><span class="btn">Рассчитать аренду</span></span></button>
+        <button type="button" class="work" data-demo="orbit"><span class="visual"><span class="art orbit"><canvas id="mini-orbit" aria-hidden="true"></canvas><span class="logotype">O<span>R</span>BIT</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          </span><span class="story"><strong>Orbit Lab</strong><span>Поверните скульптуру, смените форму и настройте скорость вращения.</span><span class="btn">Управлять фигурой</span></span></button>
+        <button type="button" class="work" data-demo="forma"><span class="visual"><span class="art forma"><img src="art/forma.webp" width="1536" height="1024" loading="lazy" alt="Загородный дом среди сосен"><span class="logotype">Forma</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          <canvas class="model frame" aria-hidden="true"></canvas></span><span class="story"><strong>Forma</strong><span>Дом среди сосен глазами архитекторов. Посмотрите, как устроены терраса и жилые комнаты.</span><span class="btn">Изучить дом</span></span></button>
+      </div>
+    </section>
+    <section id="plan" class="section">
+      <div class="wrap">
+        <div class="section-title"><h2>План работ<span>.</span></h2>
+        <div class="choices plan-tabs" role="group" aria-label="Выберите тип проекта">
+          <button type="button" data-type="0" aria-pressed="true">Сайт</button>
+          <button type="button" data-type="1" aria-pressed="false">Приложение</button>
+          <button type="button" data-type="2" aria-pressed="false">Telegram-бот</button>
+        </div></div>
+        <div class="plan-content">
+          <div class="summary"><canvas class="model layers" aria-hidden="true"></canvas>
+            <h3 id="plan-title"></h3>
+            <div class="duration"><svg class="icon"><use href="#i-clock"/></svg><span id="estimate"></span></div>
+            <p id="plan-text"></p>
+            <button class="btn primary" type="button" data-brief><svg class="icon"><use href="#i-chat"/></svg>Обсудить проект</button>
+          </div>
+          <div id="steps"></div>
+        </div>
+      </div>
+    </section>
+    <section id="contact" class="section">
+      <canvas class="model plane" aria-hidden="true"></canvas><canvas class="fx" id="outro" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div class="overline">Контакты</div>
+        <h2>Есть идея<span>?</span></h2>
+        <p>Напишите мне в Telegram. Обсудим задачу, сроки и бюджет.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://t.me/HmWhoAreYou" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-telegram"/></svg>Написать в Telegram</a>
+          <button class="btn copy" type="button" aria-label="Скопировать ник @HmWhoAreYou"><span>@HmWhoAreYou</span><svg class="icon"><use href="#i-copy"/></svg></button>
+        </div>
+        <div class="copy-status" role="status"></div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a href="#home" class="brand"><img src="art/icon.svg" alt="" width="48" height="40">Courtik</a>
+      <span>© <span id="year">2026</span> Даниил</span>
+      <a href="#home">Наверх</a>
+    </div>
+  </footer>
+
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-in">
+      <div class="dialog-top">
+        <div><p class="overline" id="modal-kind">Демо</p><h2 id="modal-title"></h2></div>
+        <button type="button" class="round close" aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </dialog>
+  <template id="demo-apex">
+    <img class="demo-img" alt="Купе Apex в студии" src="art/apex.webp" width="1536" height="1024">
+    <div class="panel">
+      <label class="row" for="days">Срок аренды <output id="days-label" for="days">3 дня</output></label>
+      <input type="range" min="1" max="30" value="3" id="days" step="1">
+      <label class="row option" for="delivery"><input type="checkbox" id="delivery">Доставка по городу <span>2 000 ₽</span></label>
+      <div class="total row">Итого <output id="total" for="days delivery"></output></div>
+      <p class="notes" id="rate"></p>
+    </div>
+  </template>
+  <template id="demo-orbit">
+    <canvas id="sculpture" role="img" aria-label="Вращающийся узел. Потяните, чтобы повернуть."></canvas>
+    <div class="panel">
+      <div class="choices knot-tabs" role="group" aria-label="Форма фигуры">
+        <button type="button" aria-pressed="true">Узел</button><button type="button" aria-pressed="false">Волна</button><button type="button" aria-pressed="false">Орбита</button>
+      </div>
+      <label class="row" for="speed">Скорость вращения <output id="speed-label" for="speed"></output></label>
+      <input type="range" min="0" max="2" step="0.1" value="1" id="speed">
+      <p class="notes">Потяните за фигуру, чтобы повернуть её вручную.</p>
+    </div>
+  </template>
+  <template id="demo-forma">
+    <div id="architecture"><img class="demo-img" alt="Бетонная вилла среди сосен" src="art/forma.webp" width="1536" height="1024"><svg viewBox="0 0 620 312" class="floor" role="img" aria-label="Схема первого этажа с террасой" hidden>
+      <g fill="none" stroke="#242421" stroke-width="4">
+        <path d="M27 29h126m32 0h408v205H324m-48 0H27V29M421 29v51m0 32v48m0 30v44M27 115h136m-27-86v27m0 30v29m60 0h31V29m0 86v38m0 34v47m194-106h172"/>
+        <path d="M27 234v63h392v-63M45 115v119m10-119v119m10-119v119m10-119v119m10-119v119M27 246h392M27 258h392M27 270h392M27 282h392" stroke-width="1" opacity=".42"/>
+        <path d="M239 42h157v18H239zm0 154h103v24H239zm227-141h81v42h-81zm0 105h81v40h-81zM151 44h66v15h-66z" stroke-width="1.5"/>
+      </g>
+      <g font-size="15" font-family="Inter,sans-serif" fill="#252522" text-anchor="middle" stroke="#deded7" stroke-width="6" paint-order="stroke"><text x="81" y="78">Кабинет</text><text x="181" y="83">Холл</text><text x="155" y="177">Кухня</text><text x="322" y="133">Гостиная</text><text x="508" y="81">Спальня</text><text x="508" y="185">Спальня</text><text x="276" y="271">Терраса</text></g>
+    </svg></div>
+    <div class="panel">
+      <div class="choices home-tabs" role="group" aria-label="Вид проекта"><button type="button" aria-pressed="true">Фасад</button><button type="button" aria-pressed="false">План этажа</button></div>
+      <h3>Дом среди сосен</h3><p class="notes" id="forma-info">Панорамные окна выходят в сосновый лес. Выступ верхнего этажа защищает террасу от прямого солнца.</p>
+    </div>
+  </template>
+  <template id="link-view">
+    <canvas id="metal" tabindex="0" role="img" aria-label="Семь сцепленных звеньев. Вращайте стрелками, мышью или пальцем. Плюс и минус меняют масштаб."></canvas>
+    <div class="link-controls">
+      <div class="lens">
+        <button type="button" data-out aria-label="Отдалить">−</button>
+        <button type="button" data-reset title="Сбросить вид" aria-label="Сбросить вид">100%</button>
+        <button type="button" data-in aria-label="Приблизить">+</button>
+      </div>
+      <button type="button" class="switch spin" aria-pressed="false">Автоповорот</button>
+    </div>
+    <p class="notes link-notes">Потяните, чтобы повернуть модель. На странице можно тянуть за любое звено.</p>
+  </template>
+  <template id="brief">
+    <div class="panel">
+      <p class="caption">Что нужно разработать?</p>
+      <div class="choices brief-tabs" role="group" aria-label="Тип проекта">
+        <button type="button" aria-pressed="true">Сайт</button><button type="button" aria-pressed="false">Приложение</button><button type="button" aria-pressed="false">Telegram-бот</button>
+      </div>
+      <label class="caption" for="message">Расскажите о задаче</label>
+      <textarea id="message" rows="4" maxlength="700" placeholder="Например, нужен сайт для барбершопа с записью к мастеру. Запуск через месяц."></textarea>
+      <a class="btn primary" id="send" href="https://t.me/HmWhoAreYou" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-telegram"/></svg>Перейти в Telegram</a>
+      <p class="notes">Откроется чат с @HmWhoAreYou. Отправьте сообщение в Telegram.</p>
+    </div>
+  </template>
+</body>
+</html>
