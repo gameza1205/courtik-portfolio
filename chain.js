@@ -178,7 +178,8 @@
     const large=narrow?min(88,W*.18):min(153,W*.098);
     const key=(x,y,size)=>keys.push([x,y,size]);
     const lead=(x,y,r)=>key(scene.x+x*scene.w,scene.y+y*scene.h,base*r);
-    const [apex,orbit,forma,plan,contact,footer]=sections.map(bounds);
+    const projects=sections.slice(0,-3).map(bounds);
+    const [plan,contact,footer]=sections.slice(-3).map(bounds);
     const at=(box,x,y,r=1)=>key(x*W,box.y+y*box.h,large*r);
 
     if(narrow){
@@ -191,18 +192,18 @@
       const tech=bounds(document.querySelector('.tech'));
       at(tech,.16,.51,.75);
       at(tech,.61,1.06,.86);
-      at(apex,.874,-.105,.99);
+      at(projects[0],.874,-.105,.99);
       // Skirt the outside edges of the opaque project images.
-      for(const [i,box] of [apex,orbit,forma].entries()){
+      for(const [i,box] of projects.entries()){
         const picture=bounds(sections[i].querySelector('.visual'));
-        const side=i===1?.06:.94;
+        const side=i%2===1?.06:.94;
         at(picture,side,.05,.93);
-        at(picture,i===1?.044:.956,.62,.94);
+        at(picture,i%2===1?.044:.956,.62,.94);
         at(picture,side,1);
-        at(box,i===1?.21:.79,.683,1.05);
-        at(box,i===1?.753:.247,.907,1.05);
+        at(box,i%2===1?.21:.79,.683,1.05);
+        at(box,i%2===1?.753:.247,.907,1.05);
       }
-      at(plan,.09,.015);at(plan,.228,.206);at(plan,.811,.428);
+      at(plan,projects.length%2?.09:.91,.015);at(plan,.228,.206);at(plan,.811,.428);
       at(plan,.894,.611);at(plan,.301,.837);at(plan,.132,.985);
       at(contact,.39,.255);at(contact,.85,.514);at(contact,.91,.808);
       at(footer,.689,.45,.95);at(footer,.553,2.4,.85);
@@ -214,11 +215,19 @@
       lead(.928,.823,1.16);lead(.957,1.012,1.12);
       const tech=bounds(document.querySelector('.tech'));
       at(tech,.918,.972,.86);
-      at(apex,.789,-.15,.88);
-      at(apex,.843,.113,.98);at(apex,.946,.418,1.02);at(apex,.837,.756,1.06);
-      at(orbit,.484,.002,1.09);at(orbit,.149,.246,1.02);at(orbit,.055,.5,.96);
-      at(orbit,.179,.78,1);at(forma,.549,.012,1.07);
-      at(forma,.851,.242,1.08);at(forma,.943,.536,1.06);at(forma,.825,.835,1);
+      at(projects[0],.789,-.15,.88);
+      // Bend along the text side of each project, alternating left and right.
+      projects.forEach((box,i)=>{
+        if(i===0){
+          at(box,.843,.113,.98);at(box,.946,.418,1.02);at(box,.837,.756,1.06);
+        }else if(i%2){
+          at(box,.484,.002,1.09);at(box,.149,.246,1.02);at(box,.055,.5,.96);
+          at(box,.179,.78,1);
+        }else{
+          at(box,.549,.012,1.07);at(box,.851,.242,1.08);at(box,.943,.536,1.06);
+          at(box,.825,.835,1);
+        }
+      });
       at(plan,.51,.045,.94);at(plan,.153,.245,.96);
       at(plan,.056,.525,1.03);at(plan,.199,.809,1.06);
       at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);

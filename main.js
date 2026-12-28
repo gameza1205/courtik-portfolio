@@ -130,7 +130,7 @@
       $('#forma-info').textContent=i===0?initial:'В центре дома находится гостиная с выходом на террасу. Обе спальни находятся в тихом правом крыле.';
     });
   }
-  all('.work').forEach(button=>button.addEventListener('click',()=>{
+  all('.work[data-demo]').forEach(button=>button.addEventListener('click',()=>{
     const name=button.dataset.demo;
     open('demo-'+name,$('strong',button).textContent);
     offerExample(name);
@@ -232,6 +232,15 @@
   all('[data-brief]').forEach(button=>button.addEventListener('click',()=>{
     showBrief(button.closest('#plan')?picked:lastType);
   }));
+
+  // The standalone landing page can link directly to a prefilled project brief.
+  if(location.hash==='#brief-boroda'){
+    history.replaceState(null,'','#boroda');
+    const card=$('#boroda');
+    card.scrollIntoView({behavior:'instant',block:'center'});
+    card.focus({preventScroll:true});
+    showBrief(0,'«Борода» с онлайн-записью');
+  }
 
   // Close the demo before opening the brief so that its animation is released.
   function offerExample(name){

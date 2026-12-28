@@ -12,11 +12,11 @@
   <link rel="preload" href="fonts/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="fonts/Manrope_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" as="image" href="art/courtik.webp" fetchpriority="high">
-  <link rel="stylesheet" href="ui.css?v=2">
+  <link rel="stylesheet" href="ui.css?v=3">
   <script defer src="scene.js"></script>
-  <script defer src="chain.js"></script>
-  <script defer src="main.js?v=2"></script>
-<script type="module" src="models.js"></script></head>
+  <script defer src="chain.js?v=3"></script>
+  <script defer src="main.js?v=3"></script>
+<script type="module" src="models.js?v=3"></script></head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
    <defs>
@@ -99,11 +99,23 @@
       </div>
       <div class="portfolio">
         <button type="button" class="work" data-demo="apex"><span class="visual"><span class="art apex"><img src="art/apex.webp" width="1536" height="1024" loading="lazy" alt="Спортивное купе в тёмной студии"><span class="logotype">APEX<span> /</span></span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
-          <canvas class="model wheel" aria-hidden="true"></canvas></span><span class="story"><strong>Apex Drive</strong><span>Как меняется цена аренды, если взять купе на неделю и заказать доставку? Проверьте в калькуляторе.</span><span class="btn">Рассчитать аренду</span></span></button>
+          </span><span class="story"><strong>Apex Drive</strong><span>Как меняется цена аренды, если взять купе на неделю и заказать доставку? Проверьте в калькуляторе.</span><span class="btn">Рассчитать аренду</span></span></button>
         <button type="button" class="work" data-demo="orbit"><span class="visual"><span class="art orbit"><canvas id="mini-orbit" aria-hidden="true"></canvas><span class="logotype">O<span>R</span>BIT</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
           </span><span class="story"><strong>Orbit Lab</strong><span>Поверните скульптуру, смените форму и настройте скорость вращения.</span><span class="btn">Управлять фигурой</span></span></button>
         <button type="button" class="work" data-demo="forma"><span class="visual"><span class="art forma"><img src="art/forma.webp" width="1536" height="1024" loading="lazy" alt="Загородный дом среди сосен"><span class="logotype">Forma</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
-          <canvas class="model frame" aria-hidden="true"></canvas></span><span class="story"><strong>Forma</strong><span>Дом среди сосен глазами архитекторов. Посмотрите, как устроены терраса и жилые комнаты.</span><span class="btn">Изучить дом</span></span></button>
+          </span><span class="story"><strong>Forma</strong><span>Дом среди сосен глазами архитекторов. Посмотрите, как устроены терраса и жилые комнаты.</span><span class="btn">Изучить дом</span></span></button>
+        <a class="work" id="boroda" href="boroda.html">
+          <span class="visual" aria-hidden="true">
+            <span class="art salon">
+              <img src="boroda.webp" alt="" width="1536" height="1024" loading="lazy">
+              <span class="salon-head"><span class="salon-mark"><i></i>БОРОДА</span><span>Услуги и цены　　Онлайн-запись</span></span>
+              <span class="salon-place">Барбершоп　/　Казань</span>
+              <span class="salon-type">Стрижка<br>и борода<span>.</span></span>
+              <span class="salon-book">Записаться</span>
+            </span>
+          </span>
+          <span class="story"><strong>Борода</strong><span>Лендинг барбершопа в Казани. Выберите услугу, мастера и время для пробной записи.</span><span class="btn">Открыть лендинг</span></span>
+        </a>
       </div>
     </section>
     <section id="plan" class="section">

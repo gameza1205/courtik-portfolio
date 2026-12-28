@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101010">
+  <title>Борода — барбершоп в Казани · Демо Courtik</title>
+  <meta name="description" content="Интерактивный лендинг барбершопа из портфолио Courtik. Выберите услугу, мастера и время для пробной записи.">
+  <link rel="icon" href="art/icon.svg">
+  <link rel="preload" href="oswald.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="boroda.css">
+  <script src="boroda.js" defer></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="stripes" viewBox="0 0 42 28"><path fill="currentColor" d="M0 28 10 0h8L8 28zm12 0L22 0h8L20 28zm12 0L34 0h8L32 28z"/></symbol>
+    <symbol id="scissors" viewBox="0 0 32 32">
+      <g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="7" cy="8" r="4.3"/><circle cx="7" cy="24" r="4.3"/>
+        <path d="m10.5 10.5 18 15M10.5 21.5l18-15"/>
+      </g>
+    </symbol>
+    <symbol id="calendar" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/>
+      </g>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path stroke="currentColor" fill="none" stroke-width="1.7" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a href="#start" class="brand"><svg aria-hidden="true"><use href="#stripes"/></svg>Борода</a>
+      <nav aria-label="Меню барбершопа"><a href="#services">Услуги и цены</a><a href="#book">Онлайн-запись</a></nav>
+      <a class="back" href="index.html#boroda"><svg aria-hidden="true"><use href="#grid"/></svg>К проектам</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="start" aria-label="Барбершоп Борода">
+      <img class="photo" src="boroda.webp" alt="Барбер подравнивает виски машинкой" width="1536" height="1024" fetchpriority="high">
+      <div class="wrap cover">
+        <div class="pitch">
+          <p class="label">Барбершоп <span>/</span> Казань</p>
+          <h1>Стрижка<br>и борода<span>.</span></h1>
+          <div class="buttons">
+            <a class="cta" href="#services"><svg aria-hidden="true"><use href="#calendar"/></svg>Записаться</a>
+            <a class="price-link" href="#services">Смотреть цены</a>
+          </div>
+        </div>
+        <p class="hours"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></svg>Ежедневно с 10:00 до 21:00</p>
+        <svg class="stamp" viewBox="0 0 140 140" aria-hidden="true">
+          <defs><path id="circle" d="M70 70m-51 0a51 51 0 1 1 102 0a51 51 0 1 1-102 0"/></defs>
+          <circle r="68" cx="70" cy="70" fill="currentColor"/>
+          <circle r="43" cx="70" cy="70" stroke="#111" stroke-width="1.5" fill="none"/>
+          <text fill="#111"><textPath href="#circle" textLength="318">БОРОДА ✦ БАРБЕРШОП ✦ КАЗАНЬ ✦ </textPath></text>
+          <use href="#scissors" x="39" y="39" width="62" height="62" color="#111" transform="rotate(-40 70 70)"/>
+        </svg>
+      </div>
+    </section>
+    <form class="wrap appointment" id="services">
+      <div class="menu">
+        <p class="label">Барбершоп Борода</p>
+        <h2>Услуги и цены</h2>
+        <fieldset class="services">
+          <legend class="sr">Выберите услугу</legend>
+          <label>
+            <input type="radio" name="service" value="Стрижка" data-min="60" checked>
+            <span><b>Стрижка</b><small>Подбор формы, мытьё и укладка</small></span>
+            <span><b>1 500 ₽</b><small>60 мин</small></span>
+          </label>
+          <label>
+            <input type="radio" name="service" value="Борода" data-min="30">
+            <span><b>Борода</b><small>Коррекция длины и контуров</small></span>
+            <span><b>900 ₽</b><small>30 мин</small></span>
+          </label>
+          <label>
+            <input type="radio" name="service" value="Стрижка и борода" data-min="90">
+            <span><b>Стрижка и борода</b><small>Полный комплекс за один визит</small></span>
+            <span><b>2 200 ₽</b><small>90 мин</small></span>
+          </label>
+        </fieldset>
+      </div>
+      <div id="book" class="book">
+        <h2>Онлайн-запись</h2>
+        <p class="demo">Демо барбершопа. Пробная запись не бронирует время.</p>
+        <fieldset>
+          <legend>Мастер</legend>
+          <div class="options">
+            <label><input type="radio" name="master" value="Тимур" checked><span>Тимур</span></label>
+            <label><input type="radio" name="master" value="Максим"><span>Максим</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Дата <span id="month"></span></legend>
+          <div class="options days"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Время <span>Казань</span></legend>
+          <div class="options times"></div>
+        </fieldset>
+        <output id="summary" aria-live="polite"></output>
+        <button class="cta" type="submit" aria-haspopup="dialog">Подтвердить пробную запись</button>
+        <noscript>Для выбора даты и времени включите JavaScript.</noscript>
+      </div>
+    </form>
+  </main>
+  <footer>
+    <div class="wrap bar">
+      <div class="author">Демо-проект <b>Courtik</b></div>
+      <a class="request" href="index.html#brief-boroda">Хочу похожий проект</a>
+    </div>
+  </footer>
+  <dialog aria-labelledby="ticket-title">
+    <div class="ticket">
+      <p class="label">Борода <span>/</span> Казань</p>
+      <h2 id="ticket-title">Пробная запись</h2>
+      <p class="slot"></p>
+      <dl>
+        <div><dt>Мастер</dt><dd id="who"></dd></div>
+        <div><dt>Услуга</dt><dd id="what"></dd></div>
+        <div><dt>Стоимость</dt><dd id="price"></dd></div>
+      </dl>
+      <p class="demo">Это пример подтверждения. Данные остались в браузере, время свободно.</p>
+      <form method="dialog"><button class="cta" autofocus>Изменить выбор</button></form>
+      <a class="request" href="index.html#brief-boroda">Хочу похожий проект</a>
+      <button class="close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" d="m5 5 14 14M5 19 19 5"/></svg></button>
+    </div>
+  </dialog>
+</body>
+</html>
