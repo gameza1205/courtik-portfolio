@@ -321,14 +321,9 @@ input[type=checkbox]{width:19px;height:19px;margin:0}
 #boroda{scroll-margin-top:12px}
 #boroda:focus-visible{outline:none}
 #boroda:focus-visible .btn{outline:2px solid #ff5857;outline-offset:5px}
-.visual .salon{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;container-type:inline-size;color:#f6f4ea;padding-top:5%;background:#101010}
-.salon-head{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;font:400 1.65cqw Inter;padding:0 6%;height:13%;border-bottom:1px solid #ffffff36;background:#101010}
-.salon-mark{display:flex;align-items:center;gap:1cqw;font:700 2.85cqw Oswald}
-.salon-mark i{width:3.5cqw;height:2.5cqw;background:#ff3924;transform:skew(-22deg);clip-path:polygon(0 0,26% 0,26% 100%,37% 100%,37% 0,63% 0,63% 100%,74% 100%,74% 0,100% 0,100% 100%,0 100%)}
-.salon-place,.salon-type,.salon-book{margin-left:6%}
-.salon-place{display:flex;align-items:center;gap:1.5cqw;font:400 1.6cqw var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.salon-place:before{content:"";width:4cqw;height:.32cqw;background:#ff3924}
-.salon-type{margin-block:2.1cqw 4.5cqw;font:700 10.4cqw/1 Oswald,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
+.visual .salon{display:flex;align-items:flex-start;justify-content:center;flex-direction:column;container-type:inline-size;color:#f6f4ea;background:#101010}
+.salon-type,.salon-book{margin-left:6%}
+.salon-type{margin-block:0 4.5cqw;font:700 10.4cqw/1 Oswald,sans-serif;letter-spacing:-.04em;text-transform:uppercase}
 .salon-type span{color:#ff3924}
 .salon-book{display:block;color:#090909;background:#ff412c;padding:1.4cqw 3.6cqw;font:700 2.1cqw/1.3 Inter;border-radius:.3cqw}
 .visual .orbit{aspect-ratio:1.2;transform:none;background:none;box-shadow:none}

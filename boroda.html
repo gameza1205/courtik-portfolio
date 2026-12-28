@@ -8,12 +8,11 @@
   <meta name="description" content="Интерактивный лендинг барбершопа из портфолио Courtik. Выберите услугу, мастера и время для пробной записи.">
   <link rel="icon" href="art/icon.svg">
   <link rel="preload" href="oswald.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="boroda.css">
+  <link rel="stylesheet" href="boroda.css?v=2">
   <script src="boroda.js" defer></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="stripes" viewBox="0 0 42 28"><path fill="currentColor" d="M0 28 10 0h8L8 28zm12 0L22 0h8L20 28zm12 0L34 0h8L32 28z"/></symbol>
     <symbol id="scissors" viewBox="0 0 32 32">
       <g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="7" cy="8" r="4.3"/><circle cx="7" cy="24" r="4.3"/>
@@ -27,19 +26,11 @@
     </symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path stroke="currentColor" fill="none" stroke-width="1.7" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
   </svg>
-  <header>
-    <div class="wrap bar">
-      <a href="#start" class="brand"><svg aria-hidden="true"><use href="#stripes"/></svg>Борода</a>
-      <nav aria-label="Меню барбершопа"><a href="#services">Услуги и цены</a><a href="#book">Онлайн-запись</a></nav>
-      <a class="back" href="index.html#boroda"><svg aria-hidden="true"><use href="#grid"/></svg>К проектам</a>
-    </div>
-  </header>
   <main>
     <section class="hero" id="start" aria-label="Барбершоп Борода">
       <img class="photo" src="boroda.webp" alt="Барбер подравнивает виски машинкой" width="1536" height="1024" fetchpriority="high">
       <div class="wrap cover">
         <div class="pitch">
-          <p class="label">Барбершоп <span>/</span> Казань</p>
           <h1>Стрижка<br>и борода<span>.</span></h1>
           <div class="buttons">
             <a class="cta" href="#services"><svg aria-hidden="true"><use href="#calendar"/></svg>Записаться</a>
@@ -105,6 +96,7 @@
   </main>
   <footer>
     <div class="wrap bar">
+      <a class="back" href="index.html#boroda"><svg aria-hidden="true"><use href="#grid"/></svg>К проектам</a>
       <div class="author">Демо-проект <b>Courtik</b></div>
       <a class="request" href="index.html#brief-boroda">Хочу похожий проект</a>
     </div>
