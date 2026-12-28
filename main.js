@@ -16,7 +16,9 @@
   document.addEventListener('focusin',e=>{if(!mast.contains(e.target)&&nav.classList.contains('visible'))mobile(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('visible')){mobile(false);menu.focus()}});
   function current(){
-    const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-4;
+    const extent=document.documentElement.scrollHeight-innerHeight;
+    const atEnd=scrollY>=extent-4;
+    $('.read-line').style.transform='scaleX('+Math.max(0,Math.min(1,scrollY/Math.max(1,extent)))+')';
     let active=0;
     for(let i=0;i<sections.length;i++){
       if(sections[i].getBoundingClientRect().top<=mast.offsetHeight+80)active=i;
@@ -36,6 +38,7 @@
   addEventListener('scroll',checkSection,{passive:true});
   addEventListener('resize',()=>{checkSection();if(innerWidth>750)mobile(false)});
   current();
+  new ResizeObserver(checkSection).observe(document.body);
   const plans=[
     {
       title:'Сайт для бизнеса',duration:'Ориентир — 1–2 недели',
@@ -130,26 +133,121 @@
   all('.work').forEach(button=>button.addEventListener('click',()=>{
     const name=button.dataset.demo;
     open('demo-'+name,$('strong',button).textContent);
+    offerExample(name);
     if(name==='apex')rental();
     if(name==='forma')architecture();
     if(name==='orbit')document.dispatchEvent(new Event('openSculpture'));
   }));
-  let draft='';
-  all('[data-brief]').forEach(button=>button.addEventListener('click',()=>{
-    open('brief','Обсудить проект','Связь с Даниилом');
-    const note=$('#message'),send=$('#send');
-    note.value=draft;
-    let type=picked;
-    function prepare(){
-      note.placeholder=['Например, нужен сайт для барбершопа с записью к мастеру. Запуск через месяц.','Например, нужен личный кабинет, где клиенты смогут отслеживать свои заказы.','Например, нужен бот для записи на занятия и напоминаний за час до начала.'][type];
-      draft=note.value;
-      const topic=['сайта','веб-приложения','Telegram-бота'][type];
-      const message='Даниил, привет! Хочу обсудить разработку '+topic+'.'+(draft.trim()?'\n\n'+draft.trim():'');
-      send.href='https://t.me/HmWhoAreYou?text='+encodeURIComponent(message);
+  // Only keep choices in memory. An ordinary link opens Telegram with a draft.
+  const formats=[
+    {
+      topic:'сайта',
+      features:['Форма заявки','Онлайн-запись','Каталог','Онлайн-оплата','Калькулятор','3D-анимация'],
+      hint:'Например, у нас барбершоп в Казани. Хотим, чтобы клиенты выбирали мастера и время.'
+    },
+    {
+      topic:'веб-приложения',
+      features:['Личный кабинет','Вход по почте','Панель управления','Уведомления','Оплата','Отчёты'],
+      hint:'Например, нужен сервис, где клиенты смогут отслеживать свои заказы.'
+    },
+    {
+      topic:'Telegram-бота',
+      features:['Сбор заявок','Запись на услугу','Напоминания','Приём платежей','Меню с кнопками','Связь с CRM'],
+      hint:'Например, бот должен напоминать о занятиях и позволять перенести запись.'
     }
-    note.addEventListener('input',prepare);
-    choices('.brief-tabs',type,n=>{type=n;prepare()});
+  ];
+  const drafts=formats.map(()=>({features:new Set(),note:'',when:'',example:''}));
+  let lastType=0;
+  function showBrief(initial,example=''){
+    if(example)drafts[initial].example=example;
+    open('brief','Заявка на проект','Обсудить с Даниилом');
+    const note=$('#message'),when=$('#brief-when'),features=$('.feature-list');
+    const ref=$('.brief-reference'),text=$('#brief-text'),send=$('#send');
+    const copy=$('#copy-brief'),feedback=$('#copy-feedback'),clear=$('#clear-brief');
+    let draft,format,copyTimer;
+    function prepare(){
+      const parts=['Даниил, привет! Хочу обсудить разработку '+format.topic+'.'];
+      if(draft.example)parts.push('Мне понравился проект '+draft.example+'.');
+      if(draft.features.size)parts.push('Что нужно сделать\n'+[...draft.features].map(s=>'• '+s).join('\n'));
+      if(draft.note.trim())parts.push(draft.note.trim());
+      if(draft.when)parts.push('Желаемый запуск — '+draft.when+'.');
+      parts.push('Подскажешь, сколько это будет стоить и какие сроки возможны?');
+      const message=parts.join('\n\n');
+      text.textContent=message;
+      send.href='https://t.me/HmWhoAreYou?text='+encodeURIComponent(message);
+      ref.hidden=!draft.example;
+      $('span',ref).textContent='Пример — '+draft.example;
+      clear.disabled=!(draft.features.size||draft.example||draft.when);
+      feedback.textContent='';
+      $('use',copy).setAttribute('href','#i-copy');
+    }
+    function choose(n){
+      lastType=n;
+      draft=drafts[n];format=formats[n];
+      note.value=draft.note;note.placeholder=format.hint;when.value=draft.when;
+      features.replaceChildren(...format.features.map(title=>{
+        const option=document.createElement('button');
+        option.type='button';
+        option.textContent=title;
+        const mark=()=>option.setAttribute('aria-pressed',String(draft.features.has(title)));
+        option.onclick=()=>{
+          if(draft.features.has(title))draft.features.delete(title);
+          else draft.features.add(title);
+          mark();prepare();
+        };
+        mark();
+        return option;
+      }));
+      prepare();
+    }
+    choices('.brief-tabs',initial,choose);
+    $('button',ref).onclick=()=>{draft.example='';prepare();features.firstElementChild.focus()};
+    note.oninput=()=>{draft.note=note.value;prepare()};
+    when.onchange=()=>{draft.when=when.value;prepare()};
+    clear.onclick=()=>{
+      draft.features.clear();draft.example='';draft.when='';
+      choose(lastType);
+      features.firstElementChild.focus({preventScroll:true});
+    };
+    copy.onclick=async()=>{
+      const message=text.textContent;
+      let done=false;
+      try{await navigator.clipboard.writeText(message);done=true}
+      catch{
+        if(!text.isConnected)return;
+        const range=document.createRange(),selection=getSelection();
+        range.selectNodeContents(text);selection.removeAllRanges();selection.addRange(range);
+        try{done=document.execCommand('copy')}catch{}
+        if(done)selection.removeAllRanges();
+      }
+      if(!text.isConnected||text.textContent!==message)return;
+      clearTimeout(copyTimer);
+      feedback.textContent=done?'Текст скопирован':'Скопируйте выделенный текст';
+      if(done)$('use',copy).setAttribute('href','#i-tick');
+      copyTimer=setTimeout(()=>{
+        feedback.textContent='';$('use',copy).setAttribute('href','#i-copy');
+      },2400);
+    };
+  }
+  all('[data-brief]').forEach(button=>button.addEventListener('click',()=>{
+    showBrief(button.closest('#plan')?picked:lastType);
   }));
+
+  // Close the demo before opening the brief so that its animation is released.
+  function offerExample(name){
+    const cta=document.createElement('button');
+    cta.className='demo-brief btn';cta.type='button';
+    cta.textContent='Хочу похожий проект';
+    cta.onclick=()=>{
+      let example;
+      if(name==='apex')example='Apex Drive — калькулятор аренды';
+      if(name==='forma')example='Forma — '+$('.home-tabs [aria-pressed=true]').textContent.toLowerCase();
+      if(name==='orbit')example='Orbit Lab — 3D-фигура «'+$('.knot-tabs [aria-pressed=true]').textContent+'»';
+      modal.addEventListener('close',()=>showBrief(0,example),{once:true});
+      modal.close();
+    };
+    $('.panel',body).append(cta);
+  }
   let timeout;
   $('.copy').addEventListener('click',async()=>{
     const handle=$('.copy span'),status=$('.copy-status'),icon=$('.copy use');

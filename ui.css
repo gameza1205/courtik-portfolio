@@ -332,6 +332,8 @@ input[type=checkbox]{width:19px;height:19px;margin:0}
 .portfolio .work,.portfolio .work:nth-child(2){flex-direction:column;gap:46px;padding:32px 0}
 .work .story{width:100%;gap:16px}
 .visual{width:95%}
+.visual .wheel{right:-6%}
+.visual .frame{left:-6%}
 .visual .orbit{margin-bottom:-30px}
 .plane{position:relative;width:50%;margin:auto;transform:none;right:auto}
 .layers{width:24%}
@@ -367,3 +369,87 @@ dialog:has(#metal){width:min(800px,94vw)}
 .link-notes{margin:14px clamp(14px,4vw,30px) 24px}
 @media(max-width:410px){.spin{font-size:13px;padding:0 10px}.lens button{width:36px}.lens [data-reset]{width:49px}}
 .hero,.work,.tech,#plan,#contact,footer{touch-action:pan-y pinch-zoom}
+
+/* Page progress and project brief */
+.read-line{position:absolute;inset:auto 0 -1px;height:2px;background:var(--red);transform-origin:left;transform:scaleX(0);pointer-events:none}
+.intro .brief-arrow{width:1.13em;height:1.13em;transition:transform .2s}
+.intro .primary:hover .brief-arrow{transform:translate(2px,-2px)}
+.demo-brief{width:100%;margin-top:22px;border-color:#494949}
+.demo-brief::after{content:'↗';font:400 1.3em/1 Inter;color:var(--red)}
+dialog:has(.brief){width:min(920px,94vw);background:#101010;max-height:92dvh}
+dialog:has(.brief) .dialog-top{padding-block:21px}
+dialog:has(.brief) .dialog-top h2{line-height:1.15}
+.brief{display:grid;grid-template-columns:1.24fr 1fr}
+.brief-fields,.brief-result{min-width:0;padding:24px 30px 28px}
+.brief-fields{display:grid;gap:21px;align-content:start}
+.brief fieldset{padding:0;margin:0;min-width:0;border:0}
+.brief legend,.brief-note label,.launch-field{padding:0;font:700 1rem/1.35 var(--headline);letter-spacing:-.02em}
+.brief legend,.brief-note label{display:block;margin-bottom:11px}
+.brief-tabs,.feature-list{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.brief-tabs button,.feature-list button,.brief select{background:#181818;border:1px solid #343434;border-radius:10px;font:400 .9rem/1.25 Inter,sans-serif;letter-spacing:-.025em;display:flex;align-items:center;color:#ddd;transition:background .16s,border-color .16s}
+.brief-tabs button{min-height:77px;flex-direction:column;justify-content:center;gap:8px}
+.brief-tabs svg{width:23px;height:23px}
+.brief button[aria-pressed]:hover,.brief select:hover{border-color:#777}
+.brief button[aria-pressed=true],.brief button[aria-pressed=true]:hover{border-color:#f3413e;background:#281313;color:#fff}
+.brief-tabs [aria-pressed=true] svg{color:#ff534d}
+.feature-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.feature-list button{min-height:42px;padding:8px 11px;text-align:left;gap:10px;justify-content:space-between}
+.feature-list button::after{content:"";width:12px;height:12px;flex:none;background:#aaa;clip-path:polygon(43% 0,57% 0,57% 43%,100% 43%,100% 57%,57% 57%,57% 100%,43% 100%,43% 57%,0 57%,0 43%,43% 43%)}
+.feature-list button[aria-pressed=true]::after{background:#ff5650;clip-path:polygon(0 53%,11% 42%,37% 68%,89% 12%,100% 23%,37% 91%)}
+.brief-reference{display:flex;gap:8px;align-items:center;background:#202021;margin-top:-8px;border-radius:8px;padding:3px 4px 3px 12px;font-size:.86rem}
+.brief-reference>.icon{color:var(--red);width:17px}
+.brief-reference button,#copy-brief{margin-left:auto;display:grid;place-items:center;min-width:38px;min-height:38px;border-radius:7px;color:#c4c4ca}
+.brief-reference button:hover,#copy-brief:hover{background:#282828;color:white}
+.brief-reference button svg,#copy-brief svg{width:18px}
+.launch-field{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brief select{width:52%;cursor:pointer;color:#eee;padding:11px 6px;min-height:44px}
+.brief select:focus-visible,#brief-text:focus-visible{outline:2px solid #ff5857;outline-offset:3px}
+.brief-note small{color:#999;font:400 .84rem Inter;letter-spacing:-.02em;margin-left:4px}
+.brief-note textarea{margin:0;min-height:84px;font-size:1rem;padding:11px 13px;line-height:1.42;resize:vertical}
+.brief-result{display:flex;flex-direction:column;background:#090909;border-left:1px solid var(--line)}
+.recipient,.preview-band,.brief-tools{display:flex;align-items:center}
+.recipient{gap:12px;margin:0 0 16px}
+.recipient img{border-radius:50%;border:1px solid #414141;background:#19191b;object-fit:cover}
+.recipient b,.recipient span{display:block;letter-spacing:-.02em}
+.recipient span,.preview-band,.brief-tools,.brief-footer p{font-size:.84rem;color:var(--muted)}
+.paper{width:65px;margin-left:auto}
+.preview-band{justify-content:space-between;letter-spacing:-.015em;margin-bottom:4px}
+#brief-text{border:1px solid #2e2e2e;border-radius:15px 15px 2px 15px;padding:16px 18px;font-size:.9375rem;line-height:1.52;color:#f5f5f5;letter-spacing:-.012em;white-space:pre-wrap;overflow-wrap:anywhere;max-height:clamp(215px,35dvh,370px);overflow:auto;background:#1a1a1b;scrollbar-width:thin}
+.brief-tools{margin:5px 0 12px;gap:12px;font-size:.81rem}
+#clear-brief{margin-left:auto;min-height:40px;white-space:nowrap}
+#clear-brief:hover:enabled{color:white}
+.brief-footer{margin-top:auto}
+.brief-footer p{line-height:1.46;margin:10px auto 0;max-width:29ch;text-align:center;text-wrap:balance}
+@media(min-width:781px) and (max-width:925px){
+ .brief-fields,.brief-result{padding:21px}
+ .brief-tabs button,.feature-list button{font-size:.84rem}
+ .brief select{font-size:.825rem}
+ .launch-field{font-size:.94rem}
+}
+@media(max-width:780px){
+ dialog:has(.brief){width:min(500px,96vw)}
+ dialog:has(.brief) .dialog-top{padding:16px 18px;position:sticky;top:0;background:#101010;z-index:1}
+ dialog:has(.brief) .dialog-top .overline{display:none}
+ dialog:has(.brief) .dialog-top h2{font-size:1.46rem}
+ .brief{display:block}
+ .brief-fields,.brief-result{padding:18px}
+ .brief-fields{gap:17px}
+ .brief legend,.launch-field,.brief-note label{font-size:.95rem}
+ .brief-tabs button{min-height:68px;gap:6px;font-size:clamp(.75rem,3.3vw,.89rem)}
+ .brief-tabs,.feature-list{gap:6px}
+ .feature-list button{font-size:.84rem;min-height:43px;padding:7px 10px;gap:6px}
+ .brief select{font-size:1rem;display:block;width:100%;margin-top:10px}
+ .launch-field{display:block}
+ .brief-note textarea{min-height:76px}
+ .brief-result{border-top:1px solid #333;border-left:0}
+ .recipient{margin-bottom:5px}
+ .brief-footer .btn{min-height:50px}
+ .brief-tools{margin-bottom:4px}
+ #brief-text{max-height:none}
+}
+@media(max-width:380px){
+ .intro .brief-arrow{display:none}
+ .brief-fields,.brief-result{padding:14px}
+ .feature-list button{padding-inline:7px;font-size:.79rem}
+ .brief-tabs button{font-size:.71rem}
+}
