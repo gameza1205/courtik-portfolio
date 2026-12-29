@@ -229,7 +229,7 @@
           at(box,.825,.835,1);
         }
       });
-      at(plan,.51,.045,.94);at(plan,.153,.245,.96);
+      at(plan,projects.length%2 ? .51 : .306,.045,.94);at(plan,.177,.245,.96);
       at(plan,.056,.525,1.03);at(plan,.199,.809,1.06);
       at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);
       at(footer,.683,.465,.96);at(footer,.535,2.72,.92);
@@ -273,11 +273,11 @@
       const x=mix(a[0],b[0],v), size=mix(a[2],b[2],v);
       const underCopy=Number(copyZones.some(box=>y>box.y-10&&y<box.y+box.h+8&&
         x>box.x-size*.28&&x<box.x+box.w+size*.28));
-      const prev=links[n-1];
-      links.push({x,y,size,n,underCopy,tx:cos(tangent),ty:sin(tangent),
-        frequency:8.6+1.25*cos(n*.28)-.65*sin(n*.61),phase:2.5+2.5*sin(n*.26),
-        spin:0,roll:0,grip:0,p:[x,y,0],v:[0,0,0],last:[x,y,0],
-        rest:prev?hypot(prev.x-x,prev.y-y):0,mesh:{p:[x,y,0],size}});
+      links.push({x,y,size,underCopy,tx:cos(tangent),ty:sin(tangent),n});
+    }
+    for(const node of links){
+      const a=links[node.n-1]||node,c=links[node.n+1]||node;
+      node.turn=.5*(a.tx*c.ty-a.ty*c.tx);
     }
     // Map scroll to arc length. Smooth over nearby bends, so even a horizontal
     // section of chain has a finite scroll interval in which to cross the page.
@@ -291,7 +291,7 @@
         sum+=w*other.y;weight+=w;
       }
       const prev=links[node.n-1];
-      node.at=prev?max(sum/weight,prev.at+node.rest*.29):sum/weight;
+      node.at=prev?max(sum/weight,prev.at+pitch*node.size*.29):sum/weight;
     }
   }
 
@@ -328,6 +328,8 @@
     release();
     buildSpine();
     resetInput();
+    bodies.length=pool.length=links.length-1;
+    setGuide(follow(lastScroll),true);
     const length=Math.ceil(fullHeight/H);
     while(tiles.length>length)tiles.pop().ctx.canvas.remove();
     for(let i=0;i<length;i++){
@@ -341,7 +343,7 @@
       if(el.width!==width||el.height!==height){el.width=width;el.height=height}
       el.style.height=H+'px';
 
-      tile.fresh=true;
+
     }
     dirty=true;request();
   }
@@ -360,100 +362,198 @@
     p[0]+=dx*m;p[1]+=dy*m;p[2]+=dz*m;
     q[0]-=dx*k;q[1]-=dy*k;q[2]-=dz*k;
   }
-  // Filter scroll impulses over time, including momentum scrolling on touchscreens.
-  // Samples travel along the links. A reversal meets the previous wave in flight.
-  const trail=new Float32Array(40);
-  let speed=0,head=0,accumulator=0,lastScroll=0,travel=0,activeUntil=0;
-  const step=1/120;
-  function resetInput(){
-    speed=travel=accumulator=activeUntil=0;
-    lastScroll=max(0,scrollY);
-    trail.fill(0);
+  // The spline is only a guide. Each solid link keeps its own velocity,
+  // torsion and position in the moving frame as it travels around the page.
+  const bodies=[],pool=[];
+  const h=1/120;
+  let speed=0,accumulator=0,lastScroll=0,travel=0,activeUntil=0;
+  let rippleTime=-2,rippleId=0;
+  let pointerX=0,pointerY=0,nearMouse=false,contact=0;
+  const scrollPosition=()=>max(0,min(scrollY,fullHeight-innerHeight));
+
+  function setGuide(distance,reset=false){
+    // Friction dissipates lateral energy as more links pass through a bend.
+    const advance=abs(distance-phase),carry=Math.exp(-.145*advance);
+    phase=distance;
+    const count=links.length-1,whole=Math.floor(phase),u=phase-whole,v=1-u;
+    const w0=-.5*u*v*v,w3=-.5*v*u*u;
+    const w1=v*v*(1+2*u)-w3,w2=u*u*(1+2*v)-w0;
+    for(let n=0;n<count;n++){
+      const b=links[n],c=links[n+1],a=links[n-1]||b,d=links[n+2]||c;
+      const x=w0*a.x+w1*b.x+w2*c.x+w3*d.x;
+      const y=w0*a.y+w1*b.y+w2*c.y+w3*d.y;
+      const id=n-whole,slot=(id+count)%count;
+      const body=pool[slot]??={p:[0,0,0],v:[0,0,0],last:[0,0,0]};
+      bodies[n]=body;
+      const size=mix(b.size,c.size,u);
+      if(reset||body.id!==id){
+        body.id=id;
+        body.p[0]=x;body.p[1]=y;body.p[2]=0;
+        body.v.fill(0);
+        body.roll=body.spin=body.grip=body.flash=0;
+        body.weight=id%5===0 ? 1.12 : 1;
+      }else{
+        // Carry displacement and momentum through node crossings.
+        const offset=hypot(body.p[0]-body.x,body.p[1]-body.y)/body.size;
+        const retain=carry*(size/body.size)*Math.exp(-advance*.55*smooth(.26,.64,offset));
+        body.p[0]=x+retain*(body.p[0]-body.x);
+        body.p[1]=y+retain*(body.p[1]-body.y);
+        body.p[2]*=retain;
+        for(let i=0;i<3;i++)body.v[i]*=retain;
+      }
+      body.x=x;body.y=y;body.size=size;
+      body.tx=mix(b.tx,c.tx,u);body.ty=mix(b.ty,c.ty,u);
+      body.turn=mix(b.turn,c.turn,u);
+      body.cover=mix(b.underCopy,c.underCopy,u);
+      const prev=bodies[n-1];
+      if(prev){
+        const spacing=pitch*.5*(size+prev.size);
+        body.rest=max(.956*spacing,min(spacing,hypot(x-prev.x,y-prev.y)));
+      }
+    }
   }
+
+  function resetInput(){
+    speed=travel=accumulator=activeUntil=contact=0;
+    lastScroll=scrollPosition();
+    rippleTime=-2;
+  }
+
+  // A short transverse impulse travels through the joints. Use the actual
+  // link normal so a flick follows the bend, even after a direction change.
+  function pluck(link,amount){
+    const kick=link.size*amount;
+    link.v[0]-=link.ty*kick;
+    link.v[1]+=link.tx*kick;
+    link.v[2]+=abs(kick)*.92;
+    link.spin+=amount*1.35;
+    link.flash=1;
+    rippleTime=clock;rippleId=link.id;
+    activeUntil=performance.now()+1550;
+    request();
+  }
+
   function simulate(dt,scroll){
-    const viewport=innerHeight;
     accumulator+=dt;
     travel+=scroll-lastScroll;
     lastScroll=scroll;
-    const steps=Math.floor(accumulator/step);
+    const steps=Math.floor(accumulator/h);
     if(!steps)return;
-    accumulator-=steps*step;
-    const h=step;
-    // Keep an isolated wheel tick independent of the display refresh rate.
-    const delta=max(-160,min(160,travel))/steps;
+    accumulator-=steps*h;
+    const from=scroll-travel;
+    // Snap for navigation jumps, not for individual wheel ticks or swipes.
+    if(abs(travel)>max(450,innerHeight*.72)){
+      setGuide(follow(scroll),true);
+      speed=travel=0;rippleTime=-2;
+    }
+    const start=travel ? from : scroll;
     travel=0;
-    // Limit single-frame jumps from Home, End, page restoration or anchor links.
-    const smoothing=1-Math.exp(-h/.054);
-    for(let sub=0;sub<steps;sub++){
-      speed=max(-2650,min(2650,speed+smoothing*(delta/h-speed)));
-      head=(head+1)%trail.length;
-      trail[head]=Math.tanh(speed/(narrow?810:1040));
+    for(let sub=1;sub<=steps;sub++){
+      const page=mix(start,scroll,sub/steps),goal=follow(page);
+      // A damped drive in link units filters wheel steps, but never lets a
+      // fast swipe leave the red leading link more than a short span behind.
+      const error=goal-phase,limit=narrow?2.25:1.55;
+      const acceleration=1024*error-42*speed;
+      speed+=h*acceleration;
+      const next=max(0,min(links.length-1,goal+max(-limit,min(limit,phase+speed*h-goal))));
+      if(abs(error)<.0001&&abs(speed)<.002){
+        if(phase!==goal)setGuide(goal);
+        speed=0;
+      }else setGuide(next);
       clock+=h;
-      const center=scroll+viewport*.48;
-      for(const link of links){
-        const {p,v,last,size,n,x,y,tx,ty,frequency,phase}=link;
-        // The middle of each visible span takes the load first. The moving
-        // contact point and the travel time give each bend its own response.
-        const distance=(y-center)/max(viewport,400);
-        const load=1-smooth(.22,1.22,abs(distance));
-        const delay=min(34,abs(distance)*24+phase);
-        const index=(head+trail.length-Math.floor(delay))%trail.length;
-        const wave=mix(trail[index],trail[(index+trail.length-1)%trail.length],delay%1)*load;
+      contact+=((nearMouse&&!drag?1:0)-contact)*.11;
+      const pull=Math.tanh(acceleration/(narrow?540:340));
+      const run=Math.tanh(speed/(narrow?29:19));
+      if(abs(pull)>.68&&abs(run)>.2&&clock-rippleTime>1.3){
+        rippleTime=clock;rippleId=0;
+      }
+      const radial=speed*speed;
+      for(let n=0;n<bodies.length;n++){
+        const link=bodies[n],{p,v,last,size,id,x,y,tx,ty,turn,weight}=link;
+        const left=bodies[n-1]||link,right=bodies[n+1]||link;
         const held=drag?.link===link;
-        const free=1-smooth(.32,.5,abs(x/W-.5));
-        const reach=min(size*.32,viewport*.047);
-        const side=wave*reach*(.32*ty*tx+.22*sin(n*.37))*(.2+.8*free);
-        const swing=size*(.032*sin(clock*.94+n*.24)+.062*pointer[0]+.03*pointer[1]);
-        const aimX=x-swing*ty+side;
-        const aimY=y+swing*tx+reach*wave*(.2+.22*abs(tx)+.07*cos(n*.43));
-        const aimZ=size*(.082*sin(clock*.82+.32*n)+wave*(.16*cos(.34*n)+.11*tx));
-        const stiffness=held?560:frequency*frequency;
-        const damping=Math.exp(-(held?29:frequency*1.02)*h);
+        const grip=drag?Math.exp(-((id-drag.link.id)**2)/11):0;
+        const distance=abs(id);
+        const load=1-smooth(5,24,distance);
+        const kick=pull*Math.exp(-.14*id*id);
+        const bend=-.48*Math.tanh(radial*turn/68)*load;
+        // A little slack hangs below each bend. The free spans sway slowly
+        // at rest. The outside of a turn carries the load as speed rises.
+        const angle=clock*1.23-id*.27;
+        const sway=.135*sin(angle)+.048*sin(clock*1.84+id*.43)+.079*pointer[0]+.04*pointer[1];
+        const clearance=.54+.46*smooth(.018,.15,min(x/W,1-x/W));
+        const cross=(sway+bend+.30*kick)*clearance;
+        const sag=.092+.041*sin(clock*.93+id*.31);
+        const lag=-.13*load*pull;
+        const dx=(p[0]-pointerX)/size,dy=(p[1]-page-pointerY)/size;
+        const touch=contact*(1-smooth(.05,3.8,dx*dx+dy*dy));
+        const push=.28*touch*Math.tanh((dy*tx-dx*ty)*2.6);
+        const aimX=x+size*(lag*tx-(cross+push)*ty);
+        const aimY=y+size*(lag*ty+(cross+push)*tx+sag);
+        const aimZ=size*(.18*cos(angle*.83)+.094*sin(clock*1.67+id*.42)
+          +.28*run*load*sin(.39*id)+.45*kick+.37*touch);
+        const stiffness=held?860:73/weight;
+        const damping=Math.exp(-(held?34:5.8)*h);
         for(let i=0;i<3;i++){
           last[i]=p[i];
           const target=held?drag.goal[i]:i===0?aimX:i===1?aimY:aimZ;
-          v[i]=(v[i]+stiffness*(target-p[i])*h)*damping;
-          p[i]+=v[i]*h;
+          // Transverse tension and damping transmit a local movement to
+          // adjacent free links. Distance constraints below keep them joined.
+          const offset=p[i]-(i===0?x:i===1?y:0);
+          const delta=left.p[i]+right.p[i]-2*offset-
+            (i===0?left.x+right.x:i===1?left.y+right.y:0);
+          const tension=held?0:145*delta+4*(left.v[i]+right.v[i]-2*v[i]);
+          v[i]=(v[i]+(stiffness*(target-p[i])+tension)*h)*damping;
         }
-        // Torsion has its own inertia. Torque passes between neighbours even
-        // after the pointer is released or the scroll direction changes.
-        const left=links[n-1]||link,right=links[n+1]||link;
+        // Torsion moves out from the leading link rather than rotating all
+        // the links together. Enamel links carry a little more inertia.
         const coupling=left.roll+right.roll-2*link.roll;
-        const grip=drag?Math.exp(-((n-drag.link.n)**2)/14):0;
-        const rotate=wave*(.24*ty+.18*tx+.1*sin(.26*n))+
-          .11*v[2]/size+.14*pointer[0]+grip*(drag?.roll||0);
-        link.spin+=h*(89*(rotate-link.roll)+320*coupling-9.8*link.spin);
-        link.grip+=(grip-link.grip)*(grip>0 ? .24 : .052);
+        const lean=run*load*(.23*ty+.17*tx-.29*Math.tanh(3*turn));
+        const rotate=lean+.135*pointer[0]+.19*sin(angle)+.255*touch+
+          .085*v[2]/size+grip*(drag?.roll||0);
+        link.spin+=h*((78*(rotate-link.roll)+510*coupling+160*kick)/weight-5.8*link.spin);
+        link.grip+=(max(grip,touch*.46)-link.grip)*.12;
+        link.flash=max(link.flash*.96,abs(kick)*.95,min(.9,abs(link.spin)*.14));
       }
-      for(const link of links)link.roll+=h*link.spin;
-      for(let pass=0;pass<(drag?12:7);pass++){
-        for(let j=1;j<links.length;j++){
-          const i=pass%2?links.length-j:j;
-          const a=links[i-1],b=links[i];
-          if(i>1 && pass%2===0)constrain(links[i-2],b,(a.rest+b.rest)*.865,true);
+      for(const link of bodies){
+        for(let i=0;i<3;i++)link.p[i]+=link.v[i]*h;
+        link.roll+=h*link.spin;
+      }
+      const passes=drag?14:(abs(run)>.55?11:7);
+      for(let pass=0;pass<passes;pass++){
+        for(let j=1;j<bodies.length;j++){
+          const i=pass%2?bodies.length-j:j;
+          const a=bodies[i-1],b=bodies[i];
+          if(i>1 && pass%2===0)constrain(bodies[i-2],b,(a.rest+b.rest)*.865,true);
           constrain(a,b,b.rest,false);
-          // Keep the outside of the link visible along the mobile gutters.
-          // Ease against the edge inside the solver so adjacent links follow.
           if(narrow){
             const pad=b.size*.318;
             b.p[0]+=.42*(max(pad,min(W-pad,b.p[0]))-b.p[0]);
           }
         }
       }
-      for(const {p,v,last} of links){
-        for(let i=0;i<3;i++)v[i]=(p[i]-last[i])/h;
+      for(const {p,v,last,size} of bodies){
+        // A guide correction must not be re-injected as an impact at the
+        // next step, especially after a fast scroll through a tight corner.
+        const transfer=drag ? 1 : .94-.64*abs(run);
+        const maxSpeed=size*8;
+        for(let i=0;i<3;i++)
+          v[i]=max(-maxSpeed,min(maxSpeed,mix(v[i],(p[i]-last[i])/h,transfer)));
       }
     }
   }
 
   // Transform a solid mesh with roll, elevation and heading, followed by
   // perspective division. Depth testing resolves the interlocking surfaces.
-  function place(id,x,y,z,size,heading,elevation,roll,metal,opacity,eyeX=x,eyeY=y,focal=1200){
+  function place(id,x,y,z,size,heading,elevation,roll,metal,opacity,eyeX=x,eyeY=y,focal=1200,light=0,tilt=0){
     const c=cos(roll),s=sin(roll),a=cos(heading),b=sin(heading);
     const f=cos(elevation),g=sin(elevation);
     const xx=a*f,xy=b*f,xz=g;
     const yx=-a*g*s-b*c,yy=-b*g*s+a*c,yz=f*s;
     const zx=-a*g*c+b*s,zy=-b*g*c-a*s,zz=f*c;
+    const ca=cos(light),sa=sin(light),ct=cos(tilt),st=sin(tilt);
+    const lx=ct*(ca*xx-sa*xy)+st*xz,ly=ct*(ca*yx-sa*yy)+st*yz,lz=ct*(ca*zx-sa*zy)+st*zz;
+    const rx=sa*xx+ca*xy,ry=sa*yx+ca*yy,rz=sa*zx+ca*zy;
     let j=id*points*stride;
     for(let k=0;k<pos.length;k+=3){
       const u=pos[k],v=pos[k+1],w=pos[k+2];
@@ -463,50 +563,39 @@
       vertices[j++]=eyeX+(X-eyeX)*perspective;
       vertices[j++]=eyeY+(Y-eyeY)*perspective;
       vertices[j++]=Z;
-      vertices[j++]=xx*nx+yx*ny+zx*nz;
-      vertices[j++]=xy*nx+yy*ny+zy*nz;
+      vertices[j++]=lx*nx+ly*ny+lz*nz;
+      vertices[j++]=rx*nx+ry*ny+rz*nz;
       vertices[j++]=metal;
       vertices[j++]=opacity;
-    }
-  }
-  // The simulated nodes define the flexible guide. Slide the actual GLB
-  // links over it, keeping their material and roll through each node crossing.
-  // Compute once per frame to share the exact same poses between canvas tiles.
-  function sampleChain(){
-    const whole=Math.floor(phase),u=phase-whole,v=1-u;
-    const w0=-.5*u*v*v,w3=-.5*v*u*u;
-    const w1=v*v*(1+2*u)-w3,w2=u*u*(1+2*v)-w0;
-    for(let n=0;n<links.length-1;n++){
-      const b=links[n],c=links[n+1],a=links[n-1]||b,d=links[n+2]||c;
-      const mesh=b.mesh;
-      for(let i=0;i<3;i++)mesh.p[i]=w0*a.p[i]+w1*b.p[i]+w2*c.p[i]+w3*d.p[i];
-      mesh.id=n-whole;
-      mesh.size=mix(b.size,c.size,u);
-      mesh.roll=mix(b.roll,c.roll,u);
-      mesh.grip=mix(b.grip,c.grip,u);
-      mesh.cover=mix(b.underCopy,c.underCopy,u);
-      mesh.node=u<.5?b:c;
     }
   }
   function layout(tile,scroll,t){
     let count=0;
     const recess=.58*smooth(0,scene.h*.57,scroll);
-    for(let n=0;n<links.length-1;n++){
-      const {p,size,id,roll,grip,cover,node}=links[n].mesh;
+    for(let n=0;n<bodies.length;n++){
+      const node=bodies[n],{p,size,id,roll,grip,cover,flash}=node;
       const y=p[1];
       if(y+size<tile.top||y-size>tile.top+H)continue;
       if(count===LIMIT)break;
-      const prev=links[max(0,n-1)].mesh.p,next=links[min(links.length-2,n+1)].mesh.p;
+      const prev=bodies[max(0,n-1)].p,next=bodies[min(bodies.length-1,n+1)].p;
       const dx=next[0]-prev[0],dy=next[1]-prev[1];
       const heading=Math.atan2(dy,dx),elevation=Math.atan2(next[2]-prev[2],hypot(dx,dy));
       const heroWeight=smooth(scene.y-.05*scene.h,scene.y+.24*scene.h,y)*
         (1-smooth(scene.y+.78*scene.h,scene.y+scene.h*1.04,y));
-      const twist=.72+(id&1)*PI*.5+.23*sin(.29*id+t*.65)+.12*sin(.57*id-t*.38)+roll;
-      const focus=abs(id)<2 ? (id===0 ? .37 : .11) : 0;
-      const base=mix(.43+focus,(narrow ? .24 : .30)+focus*.25,cover);
+      const twist=.74+(id&1)*PI*.5+.14*sin(.48*id-t*.68)+.58*Math.tanh(roll/.58);
+      const focus=abs(id)<2 ? (id===0 ? .38 : .105) : 0;
+      // A turning link catches the key light. The reflection travels out
+      // from the point of contact at the speed of the torsional wave.
+      const age=t-rippleTime;
+      const glint=(1-smooth(.22,.96,age))*(1-smooth(.12,2.1,abs(abs(id-rippleId)-age*21)));
+      const shine=min(1,flash+.21*abs(sin(t*1.04-id*.24))+.85*glint);
+      const base=mix(min(.98,.44+focus+.22*shine),(narrow ? .24 : .30)+focus*.25,cover);
       const opacity=mix(base,max(base,.98-recess),heroWeight);
+      // The softbox reflection changes with depth and the swing of the metal.
+      const light=.155*sin(t*1.12-.38*id)+.26*roll+.32*p[2]/size;
+      const tilt=.095*sin(.82*t+.27*id)+.24*glint+.12*Math.tanh(node.spin*.26);
       place(count++,p[0],y-tile.top,p[2],size,heading,elevation,twist,id%5===0?1:0,
-        mix(opacity,1,max(grip,hover===node ? .65 : 0)));
+        mix(opacity,1,max(grip,hover===node ? .65 : 0)),p[0],y-tile.top,1250,light,tilt);
     }
     return count;
   }
@@ -514,8 +603,8 @@
   function hit(event){
     if(paused()||dialog.open||event.target.closest('a,button:not(.work),input,summary,header,.btn,.art'))return null;
     let d=Infinity,chosen=null;
-    for(let i=0;i<links.length-1;i++){
-      const {p,size,node}=links[i].mesh;
+    for(const node of bodies){
+      const {p,size}=node;
       const dx=event.pageX-p[0],dy=event.pageY-p[1];
       const distance=hypot(dx,dy);
       if(distance<d&&distance<max(23,size*.46)){d=distance;chosen=node}
@@ -524,6 +613,10 @@
   }
   function release(e){
     if(e&&e.pointerId!==undefined&&e.pointerId!==drag?.id)return;
+    if(drag&&e?.type==='pointerup'&&!paused()&&!dialog.open){
+      const {link,roll,moved}=drag;
+      pluck(link,moved?max(-2.2,min(2.2,roll*2)):4.4);
+    }
     if(drag?.moved&&drag.work){
       const block=event=>{event.preventDefault();event.stopPropagation()};
       drag.work.addEventListener('click',block,{capture:true,once:true});
@@ -545,7 +638,12 @@
   });
   document.addEventListener('pointermove',e=>{
     if(!drag){
+      const before=hover;
       hover=e.pointerType==='mouse'?hit(e):null;
+      if(hover && !before && nearMouse && !paused()){
+        const cross=e.movementY*hover.tx-e.movementX*hover.ty;
+        pluck(hover,max(-2.7,min(2.7,cross*.18)));
+      }
       document.body.classList.toggle('chain-hover',!!hover);
       return;
     }
@@ -649,30 +747,27 @@
     scheduled=0;
     if(document.hidden||dialog.open||!W||!H)return;
     const stop=paused();
-    const y=max(0,scrollY);
+    const y=scrollPosition();
     if(y!==lastScroll||drag)activeUntil=now+1250;
     // During scrolling and settling, match the browser's animation cadence.
-    const active=now<activeUntil;
+    const active=now<activeUntil||!!hover;
     if(!stop&&!dirty&&y===lastScroll&&now-previous<(active ? 14 : 31)){request();return}
     const elapsed=min(.083,max(0,(now-previous)*.001));
     previous=now;
     if(!stop){
-      phase=follow(y);
       const blend=1-Math.exp(-elapsed*3.1);
       pointer[0]+=blend*(target[0]-pointer[0]);
       pointer[1]+=blend*(target[1]-pointer[1]);
       simulate(elapsed,y);
     }else lastScroll=y;
-    sampleChain();
     const margin=active?135:36;
     for(const tile of tiles){
-      if(!tile.fresh&&(tile.top>y+innerHeight+margin||tile.top+H<y-margin))continue;
+      if(tile.top>y+innerHeight+margin||tile.top+H<y-margin)continue;
       draw(layout(tile,y,clock),tile.ctx);
       if(gl){
         tile.ctx.globalCompositeOperation='copy';
         tile.ctx.drawImage(canvas,0,0);
       }
-      tile.fresh=false;
     }
     dirty=false;
     if(!stop)request();
@@ -684,12 +779,22 @@
   addEventListener('resize',()=>{if(W!==track.clientWidth)measure()});
   addEventListener('pageshow',measure);
   addEventListener('pointermove',ev=>{
+    if(!W||paused()||dialog.open)return;
+    pointerX=ev.clientX;pointerY=ev.clientY;
+    nearMouse=ev.pointerType==='mouse';
+    if(!nearMouse)return;
     target[0]=ev.clientX/W*2-1;
     target[1]=ev.clientY/innerHeight*2-1;
   },{passive:true});
+  function mouseOut(){nearMouse=false;target.fill(0);hover=null;document.body.classList.remove('chain-hover')}
+  document.addEventListener('pointerleave',mouseOut);
+  addEventListener('blur',mouseOut);
   document.addEventListener('visibilitychange',()=>{resetInput();invalidate()});
   dialog.addEventListener('close',()=>{ measure();invalidate() });
-  new MutationObserver(()=>{resetInput();invalidate()}).observe(hero,{attributeFilter:['class']});
+  new MutationObserver(()=>{
+    if(paused()){release();mouseOut()}
+    resetInput();invalidate();
+  }).observe(hero,{attributeFilter:['class']});
   canvas.addEventListener('webglcontextlost',event=>event.preventDefault());
   canvas.addEventListener('webglcontextrestored',()=>{draw=gpu(gl);measure()});
   measure();
