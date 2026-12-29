@@ -8,8 +8,8 @@
   <meta name="description" content="Интерактивный лендинг барбершопа из портфолио Courtik. Выберите услугу, мастера и время для пробной записи.">
   <link rel="icon" href="art/icon.svg">
   <link rel="preload" href="oswald.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="boroda.css?v=3">
-  <script src="boroda.js" defer></script>
+  <link rel="stylesheet" href="boroda.css?v=club2">
+  <script src="boroda.js?v=club2" defer></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -25,7 +25,12 @@
       </g>
     </symbol>
     <symbol id="grid" viewBox="0 0 24 24"><path stroke="currentColor" fill="none" stroke-width="1.7" d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" stroke="currentColor" stroke-width="1.8"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.7" fill="none"/></symbol>
   </svg>
+  <a class="exit" href="index.html#boroda"><svg class="left" aria-hidden="true"><use href="#arrow"/></svg>К проектам</a>
+  <a class="up round" hidden href="#start" aria-label="К началу страницы"><svg aria-hidden="true"><use href="#arrow"/></svg></a>
   <main>
     <section class="hero" id="start" aria-label="Барбершоп Борода">
       <img class="photo" src="boroda.webp" alt="Барбер подравнивает виски машинкой" width="1536" height="1024" fetchpriority="high">
@@ -33,7 +38,7 @@
         <div class="pitch">
           <h1>Стрижка<br>и борода<span>.</span></h1>
           <div class="buttons">
-            <a class="cta" href="#services"><svg aria-hidden="true"><use href="#calendar"/></svg>Записаться</a>
+            <button class="cta" data-book aria-haspopup="dialog"><svg aria-hidden="true"><use href="#calendar"/></svg>Записаться</button>
             <a class="price-link" href="#services">Смотреть цены</a>
           </div>
         </div>
@@ -47,74 +52,144 @@
         </svg>
       </div>
     </section>
-    <form class="wrap appointment" id="services">
-      <div class="menu">
-        <p class="label">Барбершоп Борода</p>
-        <h2>Услуги и цены</h2>
-        <fieldset class="services">
-          <legend class="sr">Выберите услугу</legend>
-          <label>
-            <input type="radio" name="service" value="Стрижка" data-min="60" checked>
-            <span><b>Стрижка</b><small>Подбор формы, мытьё и укладка</small></span>
-            <span><b>1 500 ₽</b><small>60 мин</small></span>
-          </label>
-          <label>
-            <input type="radio" name="service" value="Борода" data-min="30">
-            <span><b>Борода</b><small>Коррекция длины и контуров</small></span>
-            <span><b>900 ₽</b><small>30 мин</small></span>
-          </label>
-          <label>
-            <input type="radio" name="service" value="Стрижка и борода" data-min="90">
-            <span><b>Стрижка и борода</b><small>Полный комплекс за один визит</small></span>
-            <span><b>2 200 ₽</b><small>90 мин</small></span>
-          </label>
-        </fieldset>
+    <section class="block wrap" id="services" aria-labelledby="price-heading">
+      <div class="section-head">
+        <div>
+          <p class="label">01 / Борода</p>
+          <h2 id="price-heading">Услуги и цены<span>.</span></h2>
+        </div>
+        <nav class="sections" aria-label="Разделы барбершопа">
+          <a href="#team">Мастера</a><a href="#cuts">Работы</a><a href="#location">Контакты</a>
+        </nav>
       </div>
-      <div id="book" class="book">
-        <h2>Онлайн-запись</h2>
-        <p class="demo">Демо барбершопа. Пробная запись не бронирует время.</p>
-        <fieldset>
-          <legend>Мастер</legend>
-          <div class="options">
-            <label><input type="radio" name="master" value="Тимур" checked><span>Тимур</span></label>
-            <label><input type="radio" name="master" value="Максим"><span>Максим</span></label>
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>Дата <span id="month"></span></legend>
-          <div class="options days"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Время <span>Казань</span></legend>
-          <div class="options times"></div>
-        </fieldset>
-        <output id="summary" aria-live="polite"></output>
-        <button class="cta" type="submit" aria-haspopup="dialog">Подтвердить пробную запись</button>
-        <noscript>Для выбора даты и времени включите JavaScript.</noscript>
+      <div class="cards">
+        <button class="service" data-min="60" aria-haspopup="dialog">
+          <span class="shot"><img src="club-0.webp" alt=""><span class="time"><svg aria-hidden="true"><use href="#clock"/></svg>60 мин</span></span>
+          <span class="caption"><strong>Стрижка</strong><span class="price">1 500 ₽</span></span>
+          <span class="desc">Подбор формы, мытьё и укладка</span>
+          <span class="choose">Выбрать<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
+        <button class="service" data-min="30" aria-haspopup="dialog">
+          <span class="shot"><img src="club-1.webp" alt=""><span class="time"><svg aria-hidden="true"><use href="#clock"/></svg>30 мин</span></span>
+          <span class="caption"><strong>Борода</strong><span class="price">900 ₽</span></span>
+          <span class="desc">Коррекция длины и контуров</span>
+          <span class="choose">Выбрать<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
+        <button class="service" data-min="90" aria-haspopup="dialog">
+          <span class="shot"><img src="club-2.webp" alt=""><span class="time"><svg aria-hidden="true"><use href="#clock"/></svg>90 мин</span></span>
+          <span class="caption"><strong>Стрижка и борода</strong><span class="price">2 200 ₽</span></span>
+          <span class="desc">Стрижка, укладка и оформление бороды</span>
+          <span class="choose">Выбрать<svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </button>
       </div>
-    </form>
+    </section>
+    <section class="light" id="team" aria-labelledby="masters-heading">
+      <div class="block wrap masters">
+        <div class="intro">
+          <p class="label">02 / Команда</p>
+          <h2 id="masters-heading">Мастера<span>.</span></h2>
+          <svg aria-hidden="true" class="cut-mark"><use href="#scissors"/></svg>
+        </div>
+        <article class="master">
+          <div class="shot"><img loading="lazy" src="club-3.webp" alt="Тимур" width="414" height="414"></div>
+          <div class="caption"><h3>Тимур</h3><span>6 лет в деле</span></div>
+          <p>Фейд, короткие стрижки и точные контуры.</p>
+          <button class="pick" aria-haspopup="dialog">К Тимуру<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </article>
+        <article class="master">
+          <div class="shot"><img loading="lazy" src="club-4.webp" alt="Максим" width="414" height="414"></div>
+          <div class="caption"><h3>Максим</h3><span>9 лет в деле</span></div>
+          <p>Классика, длинные волосы и уход за бородой.</p>
+          <button class="pick" aria-haspopup="dialog">К Максиму<svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </article>
+      </div>
+    </section>
+    <section class="block wrap" id="cuts" aria-labelledby="works-heading">
+      <div class="section-head">
+        <div>
+          <p class="label">03 / Галерея</p>
+          <h2 id="works-heading">Работы<span>.</span></h2>
+        </div>
+        <div class="arrows">
+          <button class="round prev" aria-label="Предыдущие работы"><svg class="left"><use href="#arrow"/></svg></button>
+          <button class="round next" aria-label="Следующие работы"><svg><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+      <div class="reel" role="group" aria-label="Примеры стрижек">
+        <button><img loading="lazy" src="club-6.webp" alt="Базз-кат"></button>
+        <button><img loading="lazy" src="club-7.webp" alt="Шторы"></button>
+        <button><img loading="lazy" src="club-8.webp" alt="Тейпер"></button>
+        <button><img loading="lazy" src="club-2.webp" alt="Помпадур и борода"></button>
+        <button><img loading="lazy" src="club-0.webp" alt="Фейд"></button>
+      </div>
+      <div class="rule"><span></span></div>
+    </section>
+    <section class="wrap location" id="location" aria-labelledby="contact-heading">
+      <div class="info">
+        <p class="label">04 / Контакты</p>
+        <h2 id="contact-heading">Где мы<span>.</span></h2>
+        <address>Казань, ул. Баумана, 82</address>
+        <p>Ежедневно с 10:00 до 21:00</p>
+        <p class="note">Демо-адрес. Запись пробная.</p>
+        <button class="cta" data-book aria-haspopup="dialog"><svg aria-hidden="true"><use href="#calendar"/></svg>Записаться</button>
+      </div>
+      <a class="map" href="https://yandex.ru/maps/43/kazan/search/Казань%2C%20улица%20Баумана%2C%2082/" target="_blank" rel="noopener" aria-label="Открыть демо-адрес в Яндекс Картах, новая вкладка">
+        <svg viewBox="0 0 620 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="620" height="440" fill="#222"/>
+          <g transform="rotate(32 310 220)" stroke="#101010" stroke-width="6" fill="none">
+            <path d="M-120 25H800M-120 102H800M-120 286H800M-120 363H800M-120 455H800M-120 -70H800M92 -300V700M177 -300V700M304 -250V700M507 -250V700M630 -250V700M-23 -250V700"/>
+            <path stroke-width="18" d="M-120 193H800M389 -300V700M580 -300V700M-120 390H800"/>
+            <path stroke-width="2.5" stroke="#696967" d="M-120 193H800M389 -300V700"/>
+            <path fill="#141414" d="M402 209h85v66h-85zm-207 93h95v45h-95zM105 40h58v46h-58zM203 34h85v35h-85zM405 35h81v48h-81zM513 121h47v46h-47z"/>
+            <g stroke="none" fill="#bcbcb9" font-family="Inter,sans-serif" font-size="16"><text x="146" y="168">ул. Баумана</text><text x="-170" y="420" transform="rotate(-90)">ул. Пушкина</text></g>
+          </g>
+          <circle cx="352" cy="214" r="42" stroke="#ff432b" fill="#ff432b" fill-opacity=".12"/>
+          <circle cx="352" cy="214" r="28" fill="#ff432b"/>
+          <use href="#scissors" color="#111" x="334" y="196" width="36" height="36"/>
+          <text x="352" y="150" text-anchor="middle" fill="#f4f3ec" font-family="Oswald,sans-serif" font-size="28">БОРОДА</text>
+        </svg>
+        <span>Открыть карту<svg><use href="#arrow"/></svg></span>
+      </a>
+    </section>
   </main>
   <footer>
     <div class="wrap bar">
-      <a class="back" href="index.html#boroda"><svg aria-hidden="true"><use href="#grid"/></svg>К проектам</a>
       <div class="author">Демо-проект <b>Courtik</b></div>
-      <a class="request" href="index.html#brief-boroda">Хочу похожий проект</a>
+      <a class="request" href="index.html#brief-boroda">Хочу похожий проект<svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </div>
   </footer>
-  <dialog aria-labelledby="ticket-title">
-    <div class="ticket">
-      <p class="label">Борода <span>/</span> Казань</p>
-      <h2 id="ticket-title">Пробная запись</h2>
-      <p class="slot"></p>
-      <dl>
-        <div><dt>Мастер</dt><dd id="who"></dd></div>
-        <div><dt>Услуга</dt><dd id="what"></dd></div>
-        <div><dt>Стоимость</dt><dd id="price"></dd></div>
-      </dl>
-      <p class="demo">Это пример подтверждения. Данные остались в браузере, время свободно.</p>
-      <form method="dialog"><button class="cta" autofocus>Изменить выбор</button></form>
-      <a class="request" href="index.html#brief-boroda">Хочу похожий проект</a>
-      <button class="close" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="2" d="m5 5 14 14M5 19 19 5"/></svg></button>
+
+  <dialog id="book" aria-labelledby="step-title" aria-describedby="disclaimer">
+    <div class="panel">
+      <div class="panel-head">
+        <button class="prev-step"><svg class="left" aria-hidden="true"><use href="#arrow"/></svg>Назад</button>
+        <button class="close" aria-label="Закрыть запись"><svg><use href="#cross"/></svg></button>
+      </div>
+      <div class="meter" aria-hidden="true"><span></span></div>
+      <p class="label" id="step-label"></p>
+      <h2 tabindex="-1" id="step-title"></h2>
+      <div id="choices"></div>
+      <div id="schedule" hidden>
+        <fieldset><legend>Дата <span id="month"></span></legend><div class="options days"></div></fieldset>
+        <fieldset><legend>Время <span>Казань</span></legend><div class="options times"></div></fieldset>
+      </div>
+      <div id="review" hidden>
+        <dl><div><dt>Услуга</dt><dd id="what"></dd></div><div><dt>Мастер</dt><dd id="who"></dd></div><div><dt>Когда</dt><dd id="when"></dd></div><div><dt>Стоимость</dt><dd id="price"></dd></div></dl>
+      </div>
+      <p id="summary" aria-live="polite"></p>
+      <button id="proceed" class="cta"></button>
+      <p id="disclaimer" class="note">Демо барбершопа. Пробная запись не бронирует время.</p>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-label="Просмотр работ">
+    <div class="frame">
+      <button class="close" aria-label="Закрыть фото"><svg><use href="#cross"/></svg></button>
+      <img alt="" id="large">
+      <div class="bar">
+        <button class="round prev" aria-label="Предыдущая работа"><svg class="left"><use href="#arrow"/></svg></button>
+        <p aria-live="polite"></p>
+        <button class="round next" aria-label="Следующая работа"><svg><use href="#arrow"/></svg></button>
+      </div>
     </div>
   </dialog>
 </body>

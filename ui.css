@@ -1,3 +1,6 @@
+@font-face{font-display:swap;font-family:SpaceGrotesk;src:url(fonts/SpaceGrotesk_700Bold.woff) format("woff");font-weight:700}
+@font-face{font-display:swap;font-family:Jost;src:url(fonts/Jost_700Bold.woff) format("woff");font-weight:700}
+@font-face{font-display:swap;font-family:Manrope;src:url(fonts/Manrope_400Regular.woff) format("woff");font-weight:400}
 @font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter_400Regular.woff) format("woff");font-weight:400}
 @font-face{font-display:swap;font-family:Inter;src:url(fonts/Inter_700Bold.woff) format("woff");font-weight:700}
 @font-face{font-display:swap;font-family:Manrope;src:url(fonts/Manrope_700Bold.woff) format("woff");font-weight:700}
@@ -5,8 +8,8 @@
 :root{
   color-scheme:dark;--black:#080808;--paper:#f8f8f8;--red:#ff302f;--line:#262626;--muted:#acacb0;
   --bar:clamp(78px,6.45vw,108px);--tech:clamp(98px,8.35vw,144px);--gut:7.6vw;
-  --headline:Manrope,Inter,Arial,sans-serif;--mono:DM,"Courier New",monospace;
-  font:400 16px/1.5 Inter,Arial,sans-serif;background:var(--black);color:var(--paper);scroll-behavior:smooth;scroll-padding-top:var(--bar);
+  --headline:SpaceGrotesk,Jost,Manrope,sans-serif;--mono:DM,"Courier New",monospace;
+  font:400 16px/1.5 Manrope,Inter,Arial,sans-serif;background:var(--black);color:var(--paper);scroll-behavior:smooth;scroll-padding-top:var(--bar);
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
 *{box-sizing:border-box}
@@ -42,7 +45,7 @@ svg{display:block;flex-shrink:0}
 .btn.primary{background:#f62c2c;color:white;border:1px solid #f62c2c}
 .btn.primary:hover{background:#ff4140;border-color:#ff4140;transform:translateY(-2px)}
 .btn.primary:active{transform:scale(.97)}
-.btn.head-telegram{--bh:clamp(42px,3.15vw,56px);background:transparent;font:400 clamp(.95rem,1.1vw,1.2rem)/1 Inter,sans-serif;letter-spacing:-.015em;border-color:#414142;padding:.75em 1.35em;border-radius:9px}
+.btn.head-telegram{--bh:clamp(42px,3.15vw,56px);background:transparent;font:400 clamp(.95rem,1.1vw,1.2rem)/1 Manrope,sans-serif;letter-spacing:-.015em;border-color:#414142;padding:.75em 1.35em;border-radius:9px}
 .head-telegram:hover{border-color:var(--red)}
 .head-telegram .icon{width:1.19em;height:1.19em}
 .round,.switch{border:1px solid #484848;background:#0c0c0cd9;border-radius:50%;width:44px;height:44px}
@@ -392,7 +395,7 @@ dialog:has(.brief) .dialog-top h2{line-height:1.15}
 .brief legend,.brief-note label,.launch-field{padding:0;font:700 1rem/1.35 var(--headline);letter-spacing:-.02em}
 .brief legend,.brief-note label{display:block;margin-bottom:11px}
 .brief-tabs,.feature-list{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.brief-tabs button,.feature-list button,.brief select{background:#181818;border:1px solid #343434;border-radius:10px;font:400 .9rem/1.25 Inter,sans-serif;letter-spacing:-.025em;display:flex;align-items:center;color:#ddd;transition:background .16s,border-color .16s}
+.brief-tabs button,.feature-list button,.brief select{background:#181818;border:1px solid #343434;border-radius:10px;font:400 .9rem/1.25 Manrope,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;color:#ddd;transition:background .16s,border-color .16s}
 .brief-tabs button{min-height:77px;flex-direction:column;justify-content:center;gap:8px}
 .brief-tabs svg{width:23px;height:23px}
 .brief button[aria-pressed]:hover,.brief select:hover{border-color:#777}
@@ -458,4 +461,70 @@ dialog:has(.brief) .dialog-top h2{line-height:1.15}
  .brief-fields,.brief-result{padding:14px}
  .feature-list button{padding-inline:7px;font-size:.79rem}
  .brief-tabs button{font-size:.71rem}
+}
+
+/* Courtik — display typography and project navigation */
+.brand,h1,.role,.technology{font-family:var(--headline)}
+.brand{letter-spacing:-.055em;-webkit-text-stroke:0}
+.hello{gap:14px;font:700 clamp(1.05rem,1.35vw,1.48rem)/1.4 Manrope,sans-serif;letter-spacing:.01em}
+.hello>span{width:36px;height:3px}
+h1{font-size:min(11.45vw,12.9rem);line-height:1.04;letter-spacing:-.06em;margin:.025em 0 .075em -.045em;-webkit-text-stroke:0}
+.kerning{margin-left:.043em;margin-right:0}
+.period{display:inline-block;background:var(--red);width:.113em;height:.113em;color:transparent;overflow:hidden;vertical-align:baseline;margin-left:.086em;line-height:0}
+.role{font-family:Jost,Manrope,sans-serif;letter-spacing:-.027em}
+.about{letter-spacing:-.012em;color:#c4c4c7;line-height:1.53;max-width:min(26em,39vw)}
+.btn:not(.head-telegram),.choices button,.nav a{font-family:Manrope,sans-serif;letter-spacing:-.015em}
+.nav a{font-weight:700}
+#projects h2,#plan h2,#contact h2{font-family:Jost,sans-serif;letter-spacing:-.045em}
+.story strong{letter-spacing:-.047em}
+.section-title .brief-link,.type-mark,.work-index a{display:flex;align-items:center}
+.brief-link{font:700 1rem/1.45 Manrope,sans-serif;gap:12px;border-bottom:1px solid var(--red);padding:10px 0}
+.brief-link .icon{color:var(--red);width:18px;height:18px;transition:transform .25s}
+.brief-link:hover .icon{transform:translate(3px,-3px)}
+.work-index{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #363636}
+.work-index a{gap:14px;font:700 clamp(1rem,1.5vw,1.5rem)/1.25 var(--headline);letter-spacing:-.02em;color:#d4d4d6;padding:1.1em 0;transition:color .25s,box-shadow .25s}
+.work-index a:hover,#projects:has(#boroda:target) a[href="#boroda"],#projects:has(#work-apex:target) a[href="#work-apex"],#projects:has(#work-orbit:target) a[href="#work-orbit"],#projects:has(#work-forma:target) a[href="#work-forma"]{color:white;box-shadow:inset 0 -2px var(--red)}
+.work-index span,.type-mark b{font:400 .85rem/1.2 var(--mono);letter-spacing:0;color:#ff5655}
+.type-mark{gap:12px;font:700 clamp(.82rem,1vw,1rem)/1.45 Manrope,sans-serif;color:#c6c6c8;letter-spacing:.02em}
+.type-mark b{display:flex;align-items:center;gap:12px}
+.type-mark b:after{content:'';background:var(--red);height:1px;width:28px}
+.portfolio .work+.work{border-top:1px solid var(--line)}
+.portfolio .work{padding-block:clamp(54px,5vw,100px)}
+.portfolio .work:focus-visible .art{transform:none}
+.portfolio .work:target .btn{border-color:var(--red)}
+.story .btn:after{content:"↗";font:400 1.15em/1 Inter;transition:translate .2s}
+.work:hover .btn:after{translate:2px -2px}
+.visual .apex{transform:rotateY(-7deg) rotateZ(2deg)}
+.work:hover .apex{transform:none}
+@media(min-width:751px) and (max-width:980px){
+  .intro .btn{padding-inline:1em;font-size:.88rem}
+  .nav{gap:2.4vw}
+  .type-mark{gap:8px;letter-spacing:0}
+  .type-mark b:after{width:13px}
+}
+@media(max-width:750px){
+  .intro{padding-top:35px}
+  .hello{font-size:1rem}
+  h1{font-size:min(24.4vw,8.75rem);margin-block:.045em .08em}
+  .about{max-width:27em;text-wrap:pretty}
+  .intro .actions .btn{font-size:clamp(.875rem,3.8vw,1rem);padding-inline:8px}
+  #projects .section-title{gap:6px;margin-bottom:26px}
+  .brief-link{font-size:.94rem}
+  .work-index{grid-template-columns:1fr 1fr}
+  .work-index a{gap:10px;padding-block:16px}
+  .work-index a:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .portfolio .work,.portfolio .work:nth-child(even){gap:30px;padding:42px 0}
+  .work .story{gap:13px}
+  .story strong{font-size:clamp(2.6rem,10vw,4rem)}
+  .work .story .btn{margin-top:5px}
+  .intro .brief-arrow{display:block}
+}
+@media(max-width:370px){
+  .intro .brief-arrow{display:none}
+  .intro .actions .btn{padding-inline:6px}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .hero:not(.paused)~#projects .work .visual:hover .art:not(.orbit){
+    transform:var(--tilt,none);transition:transform .19s ease-out
+  }
 }

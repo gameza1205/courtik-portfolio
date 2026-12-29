@@ -4,6 +4,20 @@
   const all = (selector,root=document)=>[...root.querySelectorAll(selector)];
   const nav = $('#nav'), menu = $('.mobile-nav'), mast = $('.mast'), links=all('.nav a');
   const sections=links.map(a=>$(a.hash));
+  const tilt=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+  for(const frame of all('.work .visual')){
+    const art=$('.art',frame);
+    if(!art||art.classList.contains('orbit'))continue;
+    frame.addEventListener('pointermove',ev=>{
+      if(!tilt.matches||ev.pointerType!=='mouse'||$('.hero').classList.contains('paused'))return;
+      const r=frame.getBoundingClientRect();
+      const x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;
+      art.style.setProperty('--tilt','rotateX('+(-y*6)+'deg) rotateY('+(x*8)+'deg)');
+    });
+    const reset=()=>art.style.removeProperty('--tilt');
+    frame.addEventListener('pointerleave',reset);
+    frame.addEventListener('pointercancel',reset);
+  }
   $('#year').textContent=String(new Date().getFullYear());
   function mobile(open){
     nav.classList.toggle('visible',open);

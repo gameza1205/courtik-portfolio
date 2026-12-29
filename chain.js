@@ -166,6 +166,7 @@
   const paused=()=>hero.classList.contains('paused');
   const sections=[...document.querySelectorAll('.work,#plan,#contact,footer')];
   let narrow=false,scene,fullHeight;
+  let phase=0,focusHeight=0;
   const bounds=el=>{
     const b=el.getBoundingClientRect();
     return {x:b.left, y:b.top+scrollY, w:b.width,h:b.height};
@@ -233,6 +234,9 @@
       at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);
       at(footer,.683,.465,.96);at(footer,.535,2.72,.92);
     }
+    // Keep two spare links outside the last visible tile as the phase wraps.
+    const tail=keys[keys.length-1];
+    key(tail[0]-large,tail[1]+2*large,tail[2]);
     return keys;
   }
 
@@ -240,7 +244,7 @@
   // side of a tile boundary, so depth, orientation and enamel colour match.
   function buildSpine(){
     const keys=anchors(), path=[];
-    const copyZones=narrow?[...document.querySelectorAll('.story,.summary,#steps,#contact .wrap')].map(bounds):[];
+    const copyZones=[...document.querySelectorAll('.story,.summary,#steps,#contact .wrap')].map(bounds);
     let distance=0;
     const length=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
     for(let i=0;i<keys.length-1;i++){
@@ -266,19 +270,51 @@
       const u=path[max(0,cursor-3)],w=path[min(path.length-1,cursor+2)];
       const tangent=Math.atan2(w[1]-u[1],w[0]-u[0]);
       const y=mix(a[1],b[1],v);
-      const underCopy=copyZones.some(box=>y>box.y-10&&y<box.y+box.h+8);
       const x=mix(a[0],b[0],v), size=mix(a[2],b[2],v);
+      const underCopy=Number(copyZones.some(box=>y>box.y-10&&y<box.y+box.h+8&&
+        x>box.x-size*.28&&x<box.x+box.w+size*.28));
       const prev=links[n-1];
       links.push({x,y,size,n,underCopy,tx:cos(tangent),ty:sin(tangent),
         frequency:8.6+1.25*cos(n*.28)-.65*sin(n*.61),phase:2.5+2.5*sin(n*.26),
         spin:0,roll:0,grip:0,p:[x,y,0],v:[0,0,0],last:[x,y,0],
-        rest:prev?hypot(prev.x-x,prev.y-y):0});
+        rest:prev?hypot(prev.x-x,prev.y-y):0,mesh:{p:[x,y,0],size}});
     }
+    // Map scroll to arc length. Smooth over nearby bends, so even a horizontal
+    // section of chain has a finite scroll interval in which to cross the page.
+    const radius=narrow?10:7;
+    for(const node of links){
+      let sum=0,weight=0;
+      for(let j=-radius;j<=radius;j++){
+        const other=links[node.n+j];
+        if(!other)continue;
+        const w=radius+1-abs(j);
+        sum+=w*other.y;weight+=w;
+      }
+      const prev=links[node.n-1];
+      node.at=prev?max(sum/weight,prev.at+node.rest*.29):sum/weight;
+    }
+  }
+
+  // The enamel link with id 0 follows the reader. A fixed viewport reference
+  // avoids a jump when a mobile browser hides its controls during a swipe.
+  function follow(scroll){
+    const y=scroll+focusHeight*.52;
+    let a=0,b=links.length-1;
+    while(b-a>1){
+      const mid=(a+b)>>1;
+      if(links[mid].at<=y)a=mid;else b=mid;
+    }
+    const gap=links[b].at-links[a].at;
+    const t=max(0,min(1,(y-links[a].at)/gap)),v=1-t;
+    const m0=a?2*gap/(links[b].at-links[a-1].at):1;
+    const m1=b+1<links.length?2*gap/(links[b+1].at-links[a].at):1;
+    return a+t*t*(3-2*t)+t*v*(v*m0-t*m1);
   }
 
   // Bounded backing stores let the chain span tall pages without a giant WebGL buffer.
   function measure(){
     if(dialog.open)return;
+    if(W!==track.clientWidth||abs(innerHeight-focusHeight)>150)focusHeight=innerHeight;
     W=track.clientWidth;fullHeight=track.clientHeight;
     if(!W||!fullHeight)return;
     narrow=matchMedia('(max-width:750px)').matches;
@@ -365,12 +401,12 @@
         const wave=mix(trail[index],trail[(index+trail.length-1)%trail.length],delay%1)*load;
         const held=drag?.link===link;
         const free=1-smooth(.32,.5,abs(x/W-.5));
-        const reach=min(size*1.04,viewport*.123);
+        const reach=min(size*.32,viewport*.047);
         const side=wave*reach*(.32*ty*tx+.22*sin(n*.37))*(.2+.8*free);
         const swing=size*(.032*sin(clock*.94+n*.24)+.062*pointer[0]+.03*pointer[1]);
         const aimX=x-swing*ty+side;
-        const aimY=y+swing*tx+reach*wave*(.51+.39*abs(tx)+.11*cos(n*.43));
-        const aimZ=size*(.095*sin(clock*.82+.32*n)+wave*(.27*cos(.34*n)+.19*tx));
+        const aimY=y+swing*tx+reach*wave*(.2+.22*abs(tx)+.07*cos(n*.43));
+        const aimZ=size*(.082*sin(clock*.82+.32*n)+wave*(.16*cos(.34*n)+.11*tx));
         const stiffness=held?560:frequency*frequency;
         const damping=Math.exp(-(held?29:frequency*1.02)*h);
         for(let i=0;i<3;i++){
@@ -384,7 +420,7 @@
         const left=links[n-1]||link,right=links[n+1]||link;
         const coupling=left.roll+right.roll-2*link.roll;
         const grip=drag?Math.exp(-((n-drag.link.n)**2)/14):0;
-        const rotate=wave*(.49*ty+.35*tx+.16*sin(.26*n))+
+        const rotate=wave*(.24*ty+.18*tx+.1*sin(.26*n))+
           .11*v[2]/size+.14*pointer[0]+grip*(drag?.roll||0);
         link.spin+=h*(89*(rotate-link.roll)+320*coupling-9.8*link.spin);
         link.grip+=(grip-link.grip)*(grip>0 ? .24 : .052);
@@ -433,22 +469,44 @@
       vertices[j++]=opacity;
     }
   }
+  // The simulated nodes define the flexible guide. Slide the actual GLB
+  // links over it, keeping their material and roll through each node crossing.
+  // Compute once per frame to share the exact same poses between canvas tiles.
+  function sampleChain(){
+    const whole=Math.floor(phase),u=phase-whole,v=1-u;
+    const w0=-.5*u*v*v,w3=-.5*v*u*u;
+    const w1=v*v*(1+2*u)-w3,w2=u*u*(1+2*v)-w0;
+    for(let n=0;n<links.length-1;n++){
+      const b=links[n],c=links[n+1],a=links[n-1]||b,d=links[n+2]||c;
+      const mesh=b.mesh;
+      for(let i=0;i<3;i++)mesh.p[i]=w0*a.p[i]+w1*b.p[i]+w2*c.p[i]+w3*d.p[i];
+      mesh.id=n-whole;
+      mesh.size=mix(b.size,c.size,u);
+      mesh.roll=mix(b.roll,c.roll,u);
+      mesh.grip=mix(b.grip,c.grip,u);
+      mesh.cover=mix(b.underCopy,c.underCopy,u);
+      mesh.node=u<.5?b:c;
+    }
+  }
   function layout(tile,scroll,t){
     let count=0;
     const recess=.58*smooth(0,scene.h*.57,scroll);
-    for(const link of links){
-      const {p,y,size,n,underCopy}=link;
-      if(p[1]+size<tile.top||p[1]-size>tile.top+H)continue;
+    for(let n=0;n<links.length-1;n++){
+      const {p,size,id,roll,grip,cover,node}=links[n].mesh;
+      const y=p[1];
+      if(y+size<tile.top||y-size>tile.top+H)continue;
       if(count===LIMIT)break;
-      const prev=links[max(0,n-1)].p,next=links[min(links.length-1,n+1)].p;
+      const prev=links[max(0,n-1)].mesh.p,next=links[min(links.length-2,n+1)].mesh.p;
       const dx=next[0]-prev[0],dy=next[1]-prev[1];
       const heading=Math.atan2(dy,dx),elevation=Math.atan2(next[2]-prev[2],hypot(dx,dy));
       const heroWeight=smooth(scene.y-.05*scene.h,scene.y+.24*scene.h,y)*
         (1-smooth(scene.y+.78*scene.h,scene.y+scene.h*1.04,y));
-      const twist=.78+(n&1)*PI*.5+.29*sin(.29*n+t*.65)+.12*sin(.57*n-t*.38)+link.roll;
-      const opacity=mix(underCopy ? .253 : .415,.98-recess,heroWeight);
-      place(count++,p[0],p[1]-tile.top,p[2],size,heading,elevation,twist,n%5===0?1:0,
-        mix(opacity,1,max(link.grip,hover===link ? .65 : 0)));
+      const twist=.72+(id&1)*PI*.5+.23*sin(.29*id+t*.65)+.12*sin(.57*id-t*.38)+roll;
+      const focus=abs(id)<2 ? (id===0 ? .37 : .11) : 0;
+      const base=mix(.43+focus,(narrow ? .24 : .30)+focus*.25,cover);
+      const opacity=mix(base,max(base,.98-recess),heroWeight);
+      place(count++,p[0],y-tile.top,p[2],size,heading,elevation,twist,id%5===0?1:0,
+        mix(opacity,1,max(grip,hover===node ? .65 : 0)));
     }
     return count;
   }
@@ -456,10 +514,11 @@
   function hit(event){
     if(paused()||dialog.open||event.target.closest('a,button:not(.work),input,summary,header,.btn,.art'))return null;
     let d=Infinity,chosen=null;
-    for(const link of links){
-      const dx=event.pageX-link.p[0],dy=event.pageY-link.p[1];
+    for(let i=0;i<links.length-1;i++){
+      const {p,size,node}=links[i].mesh;
+      const dx=event.pageX-p[0],dy=event.pageY-p[1];
       const distance=hypot(dx,dy);
-      if(distance<d&&distance<max(23,link.size*.46)){d=distance;chosen=link}
+      if(distance<d&&distance<max(23,size*.46)){d=distance;chosen=node}
     }
     return chosen;
   }
@@ -498,7 +557,7 @@
     drag.roll=(dx-dy)*k*.64/size;
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])addEventListener(name,release);
-  addEventListener('scroll',()=>{if(hover&&!drag)release();request()},{passive:true});
+  addEventListener('scroll',()=>{if(hover||drag)release();request()},{passive:true});
 
   // Orbit the original GLB assembly. Input stays within the modal, so page
   // scrolling and dragging the background cannot move this camera.
@@ -594,15 +653,17 @@
     if(y!==lastScroll||drag)activeUntil=now+1250;
     // During scrolling and settling, match the browser's animation cadence.
     const active=now<activeUntil;
-    if(!stop&&!dirty&&now-previous<(active ? 14 : 31)){request();return}
+    if(!stop&&!dirty&&y===lastScroll&&now-previous<(active ? 14 : 31)){request();return}
     const elapsed=min(.083,max(0,(now-previous)*.001));
     previous=now;
     if(!stop){
+      phase=follow(y);
       const blend=1-Math.exp(-elapsed*3.1);
       pointer[0]+=blend*(target[0]-pointer[0]);
       pointer[1]+=blend*(target[1]-pointer[1]);
       simulate(elapsed,y);
     }else lastScroll=y;
+    sampleChain();
     const margin=active?135:36;
     for(const tile of tiles){
       if(!tile.fresh&&(tile.top>y+innerHeight+margin||tile.top+H<y-margin))continue;

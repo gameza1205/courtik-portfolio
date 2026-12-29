@@ -9,13 +9,13 @@
   <meta name="description" content="Даниил, Courtik — веб-разработчик. Интерактивные примеры сайтов и приложений, план работы над проектом и связь в Telegram.">
   <title>Courtik — Даниил, веб-разработчик</title>
   <link rel="icon" href="art/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/Inter_700Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="fonts/Manrope_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/SpaceGrotesk_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/Jost_700Bold.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" as="image" href="art/courtik.webp" fetchpriority="high">
-  <link rel="stylesheet" href="ui.css?v=4">
+  <link rel="stylesheet" href="ui.css?v=flow1">
   <script defer src="scene.js"></script>
-  <script defer src="chain.js?v=3"></script>
-  <script defer src="main.js?v=3"></script>
+  <script defer src="chain.js?v=flow1"></script>
+  <script defer src="main.js?v=flow1"></script>
 <script type="module" src="models.js?v=3"></script></head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -63,13 +63,13 @@
       </div>
       <div class="wrap hero-in">
         <div class="intro">
-          <p class="hello"><span aria-hidden="true"></span>Привет, я Даниил</p>
+          <p class="hello"><span aria-hidden="true"></span>Даниил</p>
           <h1 aria-label="Courtik">Cour<span class="kerning">t</span>ik<span class="period" aria-hidden="true">.</span></h1>
           <p class="role">Fullstack-разработчик<span class="caret" aria-hidden="true"></span></p>
-          <p class="about">Разрабатываю сайты, приложения и Telegram-ботов. Помогу собрать прототип и запустить первую версию.</p>
+          <p class="about">Создаю сайты, веб-приложения и <span class="together">Telegram-ботов.</span> От первого прототипа до запуска.</p>
           <div class="actions">
             <button type="button" class="btn primary" data-brief aria-haspopup="dialog">Обсудить проект<svg class="icon brief-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
-            <a class="btn" href="#projects">Смотреть работы</a>
+            <a class="btn" href="#projects">Мои работы</a>
           </div>
         </div>
         <div class="base">
@@ -95,15 +95,15 @@
     <section id="projects" class="section wrap">
       <div class="section-title">
         <h2>Проекты<span>.</span></h2>
-        <span class="overline">Попробуйте демо</span>
+        <button class="brief-link" type="button" data-brief aria-haspopup="dialog">Обсудить свой проект<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
       </div>
+      <nav class="work-index" aria-label="Быстрый переход к работе">
+        <a href="#boroda"><span>01</span>Борода</a>
+        <a href="#work-apex"><span>02</span>Apex Drive</a>
+        <a href="#work-orbit"><span>03</span>Orbit Lab</a>
+        <a href="#work-forma"><span>04</span>Forma</a>
+      </nav>
       <div class="portfolio">
-        <button type="button" class="work" data-demo="apex"><span class="visual"><span class="art apex"><img src="art/apex.webp" width="1536" height="1024" loading="lazy" alt="Спортивное купе в тёмной студии"><span class="logotype">APEX<span> /</span></span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
-          </span><span class="story"><strong>Apex Drive</strong><span>Как меняется цена аренды, если взять купе на неделю и заказать доставку? Проверьте в калькуляторе.</span><span class="btn">Рассчитать аренду</span></span></button>
-        <button type="button" class="work" data-demo="orbit"><span class="visual"><span class="art orbit"><canvas id="mini-orbit" aria-hidden="true"></canvas><span class="logotype">O<span>R</span>BIT</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
-          </span><span class="story"><strong>Orbit Lab</strong><span>Поверните скульптуру, смените форму и настройте скорость вращения.</span><span class="btn">Управлять фигурой</span></span></button>
-        <button type="button" class="work" data-demo="forma"><span class="visual"><span class="art forma"><img src="art/forma.webp" width="1536" height="1024" loading="lazy" alt="Загородный дом среди сосен"><span class="logotype">Forma</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
-          </span><span class="story"><strong>Forma</strong><span>Дом среди сосен глазами архитекторов. Посмотрите, как устроены терраса и жилые комнаты.</span><span class="btn">Изучить дом</span></span></button>
         <a class="work" id="boroda" href="boroda.html">
           <span class="visual" aria-hidden="true">
             <span class="art salon">
@@ -112,8 +112,15 @@
               <span class="salon-book">Записаться</span>
             </span>
           </span>
-          <span class="story"><strong>Борода</strong><span>Лендинг барбершопа в Казани. Выберите услугу, мастера и время для пробной записи.</span><span class="btn">Открыть лендинг</span></span>
+          <span class="story"><span class="type-mark"><b>01</b>Лендинг · Онлайн-запись</span><strong>Борода</strong><span>Барбершоп в Казани. Посмотрите работы мастеров и попробуйте записаться на стрижку.</span><span class="btn">Открыть сайт</span></span>
         </a>
+        <button type="button" class="work" id="work-apex" data-demo="apex"><span class="visual"><span class="art apex"><img src="art/apex.webp" width="1536" height="1024" loading="lazy" alt="Спортивное купе в тёмной студии"><span class="logotype">APEX<span> /</span></span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          </span><span class="story"><span class="type-mark"><b>02</b>Автопрокат · Калькулятор</span><strong>Apex Drive</strong><span>Как меняется цена аренды, если взять купе на неделю и заказать доставку? Проверьте в калькуляторе.</span><span class="btn">Рассчитать аренду</span></span></button>
+        <button type="button" class="work" id="work-orbit" data-demo="orbit"><span class="visual"><span class="art orbit"><canvas id="mini-orbit" aria-hidden="true"></canvas><span class="logotype">O<span>R</span>BIT</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          </span><span class="story"><span class="type-mark"><b>03</b>3D · Интерактив</span><strong>Orbit Lab</strong><span>Поверните скульптуру, смените форму и настройте скорость вращения.</span><span class="btn">Управлять фигурой</span></span></button>
+        <button type="button" class="work" id="work-forma" data-demo="forma"><span class="visual"><span class="art forma"><img src="art/forma.webp" width="1536" height="1024" loading="lazy" alt="Загородный дом среди сосен"><span class="logotype">Forma</span><span class="view"><svg class="icon"><use href="#i-open"/></svg></span></span>
+          </span><span class="story"><span class="type-mark"><b>04</b>Архитектура · Планировка</span><strong>Forma</strong><span>Дом среди сосен глазами архитекторов. Посмотрите, как устроены терраса и жилые комнаты.</span><span class="btn">Изучить дом</span></span></button>
+
       </div>
     </section>
     <section id="plan" class="section">
