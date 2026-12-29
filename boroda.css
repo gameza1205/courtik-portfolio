@@ -22,9 +22,9 @@ h1,h2{font:700 1em/1 var(--heading);text-transform:uppercase}
 .back{font-size:.925rem;color:#c7c7c5;gap:10px}
 .back svg{width:1.18em}
 .back:hover,.price-link:hover,.request:hover{color:var(--red)}
-.hero{position:relative;isolation:isolate;background:#101010;overflow:hidden}
+.hero{position:relative;isolation:isolate;background:#101010;overflow:hidden;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;z-index:-1}
-.cover{min-height:clamp(580px,89svh,min(64vw,1050px));position:relative;display:flex;align-items:center;padding:clamp(40px,5vw,95px) 0 clamp(98px,9vw,162px)}
+.cover{flex:1 0 auto;margin-block:0;position:relative;display:flex;align-items:center;padding:clamp(40px,5vw,95px) 0 clamp(98px,9vw,162px)}
 .label{font:400 clamp(.875rem,1.05vw,1.15rem)/1.4 DM,monospace;text-transform:uppercase;letter-spacing:.085em;gap:1em}
 .label::before{content:"";width:3.1em;height:3px;background:var(--red)}
 .label span,h1 span{color:var(--red)}
@@ -100,7 +100,6 @@ html:has(dialog[open]){overflow:hidden}
   .appointment{display:block;max-width:670px}
   .menu{padding:0 0 40px}
   .menu h2{margin:12px 0 28px}
-  .cover{min-height:540px}
   .photo{object-position:43% 42%}
   .stamp{width:110px}
   .buttons{gap:16px}
@@ -110,8 +109,8 @@ html:has(dialog[open]){overflow:hidden}
 @media(max-width:700px){
   :root{--gap:5.6vw}
   .hero{background:#0d0d0d}
-  .photo{height:auto;position:relative;display:block;width:144%;max-width:none;left:-42%;margin-bottom:0;object-fit:cover;aspect-ratio:1.66}
-  .cover{padding:26px 0 28px;display:block;min-height:0}
+  .photo{position:relative;display:block;flex:1 0 0;height:0;min-height:72vw;width:144%;max-width:none;left:-42%;object-position:68% 40%}
+  .cover{flex:none;padding:26px 0 max(28px,env(safe-area-inset-bottom));display:block}
   .stamp{width:clamp(86px,22vw,126px);top:auto;right:0;bottom:calc(100% - 1rem)}
   h1{font-size:clamp(4.4rem,17.4vw,7.3rem);line-height:1.01;margin:0 0 .38em -.025em}
   .buttons{gap:6vw}
