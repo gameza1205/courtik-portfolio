@@ -1,4 +1,4 @@
-// Courtik. An articulated chain with two driven ends and free 3D hinges.
+// Courtik. Tubular links laid out by arc length along a moving spatial spline.
 (async () => {
   'use strict';
   const canvas=document.createElement('canvas');
@@ -28,9 +28,10 @@
   const normals=attribute(primitive.attributes.NORMAL,Float32Array,3);
   const indices=attribute(primitive.indices,Uint16Array,1);
   const pitch=model.nodes[1].translation[0]-model.nodes[0].translation[0];
-  const points=pos.length/3, LIMIT=48, stride=7;
-  const matrices=new Float32Array(LIMIT*16);
-  let vertices,elements;
+  const points=pos.length/3, LIMIT=112, stride=7;
+  const vertices=new Float32Array(LIMIT*points*stride);
+  const elements=new Uint32Array(LIMIT*indices.length);
+  for(let j=0;j<LIMIT;j++)for(let i=0;i<indices.length;i++)elements[j*indices.length+i]=j*points+indices[i];
 
   // Studio reflections indexed by surface normal. Black chrome and red enamel.
   const dim=256, colors=new Uint8Array(dim*dim*8);
@@ -71,24 +72,16 @@
       if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
       gl.attachShader(program,shader);
     }
-
     attach(gl.VERTEX_SHADER,`#version 300 es
-      layout(location=0) in vec3 point;
-      layout(location=1) in vec3 normal;
-      layout(location=2) in vec4 origin;
-      layout(location=3) in vec4 axis;
-      layout(location=4) in vec4 right;
-      layout(location=5) in vec4 up;
-      uniform vec3 camera;
-      out vec3 lookup;
+      layout(location=0) in vec3 position;
+      layout(location=1) in vec3 material;
+      layout(location=2) in float opacity;
       out float alpha;
+      uniform vec2 size;
+      out vec3 lookup;
       void main(){
-        mat3 basis=mat3(axis.xyz,right.xyz,up.xyz);
-        vec3 p=origin.xyz+origin.w*(basis*point);
-        float w=1.0-p.z/camera.z;
-        gl_Position=vec4((p.xy/camera.xy-1.0)*vec2(1.,-1.),-p.z/camera.z*.15,w);
-        lookup=vec3((basis*normal).xy,axis.w);
-        alpha=right.w;
+        gl_Position=vec4((position.xy/size*2.-1.)*vec2(1.,-1.),-position.z*.0002,1.);
+        lookup=material;alpha=opacity;
       }`);
     attach(gl.FRAGMENT_SHADER,`#version 300 es
       precision highp float;
@@ -103,43 +96,33 @@
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    const camera=gl.getUniformLocation(program,'camera');
+    const size=gl.getUniformLocation(program,'size');
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,dim,dim*2,0,gl.RGBA,gl.UNSIGNED_BYTE,colors);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    // The mesh is uploaded once. Only 64 bytes per visible link change.
-    for(let i=0;i<2;i++){
-      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER,i?normals:pos,gl.STATIC_DRAW);
-      gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i,3,gl.FLOAT,false,0,0);
-    }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER,matrices.byteLength,gl.DYNAMIC_DRAW);
-    for(let i=0;i<4;i++){
-      gl.enableVertexAttribArray(i+2);
-      gl.vertexAttribPointer(i+2,4,gl.FLOAT,false,64,i*16);
-      gl.vertexAttribDivisor(i+2,1);
+    gl.bufferData(gl.ARRAY_BUFFER,vertices.byteLength,gl.DYNAMIC_DRAW);
+    for(let j=0;j<2;j++){
+      gl.enableVertexAttribArray(j);
+      gl.vertexAttribPointer(j,3,gl.FLOAT,false,stride*4,j*12);
     }
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2,1,gl.FLOAT,false,stride*4,24);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,elements,gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST);
-    return (count,output,vw=W,vh=H,focal=F)=>{
+    return (count,output,vw=W,vh=H)=>{
       gl.viewport(0,0,canvas.width,canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      if(!count)return;
-      gl.bufferSubData(gl.ARRAY_BUFFER,0,matrices,0,count*16);
-      gl.uniform3f(camera,vw*.5,vh*.5,focal);
-      gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,count);
+      gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices,0,count*points*stride);
+      gl.uniform2f(size,vw,vh);
+      gl.drawElements(gl.TRIANGLES,count*indices.length,gl.UNSIGNED_INT,0);
     };
   }
 
   // A depth-tested triangle renderer keeps the same model on devices without WebGL.
   function software(ctx){
-    vertices=new Float32Array(LIMIT*points*stride);
-    elements=new Uint32Array(LIMIT*indices.length);
-    for(let j=0;j<LIMIT;j++)for(let i=0;i<indices.length;i++)elements[j*indices.length+i]=j*points+indices[i];
     const palette=new Uint32Array(colors.buffer);
     let frame,pixels,depth;
     return (count,output,vw=W,vh=H)=>{
@@ -173,332 +156,405 @@
           }
         }
       }
-      (output||ctx).putImageData(frame,0,0);
+      output.putImageData(frame,0,0);
     };
   }
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
   let draw=gl?gpu(gl):software(canvas.getContext('2d'));
-
-  // Physics coordinates are CSS pixels on the focal plane. Only the two
-  // ends are driven. Each rigid link is represented by its two end masses
-  // with a shared hinge, plus a separate rotational inertia about its shaft.
-  const dt=1/120,clamp=(v,l,r)=>min(r,max(l,v));
-  const vec=(x=0,y=0,z=0)=>[x,y,z];
-  const length3=(x,y,z)=>sqrt(x*x+y*y+z*z);
-  const gap=(a,b)=>length3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
-  const unit=(out,x,y,z)=>{
-    const k=1/(length3(x,y,z)||1);
-    out[0]=x*k;out[1]=y*k;out[2]=z*k;
+  let W=0,H=0,clock=0,previous=0,scheduled=0,dirty=true;
+  const pointer=[0,0],target=[0,0],tiles=[],links=[];
+  const paused=()=>hero.classList.contains('paused');
+  const sections=[...document.querySelectorAll('.work,#plan,#contact,footer')];
+  let narrow=false,scene,fullHeight;
+  let phase=0,focusHeight=0;
+  const bounds=el=>{
+    const b=el.getBoundingClientRect();
+    return {x:b.left, y:b.top+scrollY, w:b.width,h:b.height};
   };
-  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-  const cross=(out,a,b)=>{
-    const x=a[1]*b[2]-a[2]*b[1],y=a[2]*b[0]-a[0]*b[2],z=a[0]*b[1]-a[1]*b[0];
-    out[0]=x;out[1]=y;out[2]=z;
-  };
-  let W=0,H=0,F=0,S=0,L=0,N=0,gravity=0,span=0,small=false;
-  let fingers=null,hover=null,energy=0,driving=0;
-  const joints=[],links=[],stops=[],ties=[],bends=[],ends=[vec(),vec()];
-  const pull=[{p:vec(),v:vec()},{p:vec(),v:vec()}];
 
-  // Viewport-space locations of the two hoists. The full span remains
-  // in view as its offscreen ends exchange sides and move in depth.
-  // Stop data describes only end positions, depth difference and slack.
-  function targets(scroll){
-    let i=1;
-    while(i<stops.length-1 && scroll>stops[i][0])i++;
-    const a=stops[i-1],b=stops[i];
-    const t=smooth(a[0],b[0],scroll);
-    const depth=mix(a[5],b[5],t)*span;
-    const za=1-depth/(2*F),zb=2-za;
-    const ax=(mix(a[1],b[1],t)-.5)*W*za,ay=(mix(a[2],b[2],t)-.5)*H*za;
-    const bx=(mix(a[3],b[3],t)-.5)*W*zb,by=(mix(a[4],b[4],t)-.5)*H*zb;
-    // Solve for a common distance from the lens. Physical link length
-    // stays constant, even while the two grips move closer in projection.
-    const extra=mix(a[6],b[6],t);
-    const scale=clamp(N*L/(length3(bx-ax,by-ay,depth)*extra),.64,1.9);
-    ends[0][0]=W*.5+ax*scale;ends[0][1]=H*.5+ay*scale;ends[0][2]=F*(1-za*scale);
-    ends[1][0]=W*.5+bx*scale;ends[1][1]=H*.5+by*scale;ends[1][2]=F*(1-zb*scale);
-  }
+  // Each anchor is relative to the actual section, including expanded accordions.
+  function anchors(){
+    const keys=[];
+    const base=narrow?min(67,scene.w*.143):min(136,scene.w*.075,scene.h*.16);
+    const large=narrow?min(88,W*.18):min(153,W*.098);
+    const key=(x,y,size)=>keys.push([x,y,size]);
+    const lead=(x,y,r)=>key(scene.x+x*scene.w,scene.y+y*scene.h,base*r);
+    const projects=sections.slice(0,-3).map(bounds);
+    const [plan,contact,footer]=sections.slice(-3).map(bounds);
+    const at=(box,x,y,r=1)=>key(x*W,box.y+y*box.h,large*r);
 
-  function build(w,h,scroll,heroBottom,landmarks){
-    W=w;H=h;small=W<=750;span=max(W,H);
-    F=span*1.76;
-    gravity=span*2.35;
-    const wide=W/H>2.08;
-    const side=small?-1:1;
-    const heroY=clamp(heroBottom/H, .61,1.08);
-    const startX=small?1.048:.433,endX=small?-.115:1.088;
-    const top=-.105,edge=heroY*(small ? .56:.301);
-    // Initial hanging length from the catenary with the desired clearance
-    // below the portrait. This is used once for sizing, never as a guide.
-    const low=heroY*(small ? .87:.845),ha=H*(low-top),hb=H*(low-edge);
-    const dx=W*abs(endX-startX);
-    let lo=.01,hi=span*12;
-    for(let k=0;k<28;k++){
-      const c=(lo+hi)*.5;
-      if(c*(Math.acosh(1+ha/c)+Math.acosh(1+hb/c))<dx)lo=c;else hi=c;
-    }
-    const length=sqrt(ha*(ha+2*hi))+sqrt(hb*(hb+2*hi));
-    const natural=small?min(67,W*.151):min(148,W*.079,H*.16);
-    N=clamp(Math.round(length/(natural*pitch)),14,42);
-    L=length/N;S=L/pitch;
-    stops.length=0;
-    const slack=length/hypot(dx,(edge-top)*H);
-    stops.push([0,startX,top,endX,edge,0,slack]);
-    const lead=min(H*.63,landmarks[0]*.62);
-    // Keep the side end outside the border as it descends off the hero.
-    stops.push([lead,small ? .71:.31,top,endX,1.13,.14*side,1.065]);
-    for(let i=0;i<landmarks.length;i++){
-      const y=landmarks[i],dir=(i%2===0?1:-1)*side;
-      const arm=small ? .385:.348;
-      if(i){
-        const prev=landmarks[i-1];
-        // During a crossover the pull goes into the page, preserving
-        // tension instead of collapsing both rope ends onto one pixel.
-        stops.push([mix(prev,y,.49),.5-dir*.09,-.105,.5-dir*.04,1.115,
-          -dir*(small ? .37:.56),1.072]);
+    if(narrow){
+      key(W*.74,-130,base*.86);
+      key(W*.77,64,base*.82);
+      key(W*.938,scene.y*.47,base*.76);
+      lead(.948,.04,.74);lead(.94,.31,.8);lead(.873,.52,.9);
+      lead(.715,.703,1);lead(.46,.79,1.08);lead(.225,.766,1.13);
+      lead(.098,.793,1.12);lead(.054,.946,1.02);
+      const tech=bounds(document.querySelector('.tech'));
+      at(tech,.16,.51,.75);
+      at(tech,.61,1.06,.86);
+      at(projects[0],.874,-.105,.99);
+      // Skirt the outside edges of the opaque project images.
+      for(const [i,box] of projects.entries()){
+        const picture=bounds(sections[i].querySelector('.visual'));
+        const side=i%2===1?.06:.94;
+        at(picture,side,.05,.93);
+        at(picture,i%2===1?.044:.956,.62,.94);
+        at(picture,side,1);
+        at(box,i%2===1?.21:.79,.683,1.05);
+        at(box,i%2===1?.753:.247,.907,1.05);
       }
-      stops.push([y,.5-dir*arm,-.105,.5+dir*arm,1.115,
-        dir*(small ? .115:.17),i%2 ? 1.097 : 1.052]);
+      at(plan,projects.length%2?.09:.91,.015);at(plan,.228,.206);at(plan,.811,.428);
+      at(plan,.894,.611);at(plan,.301,.837);at(plan,.132,.985);
+      at(contact,.39,.255);at(contact,.85,.514);at(contact,.91,.808);
+      at(footer,.689,.45,.95);at(footer,.553,2.4,.85);
+    }else{
+      key(scene.x+scene.w*.812,-150,base*.68);
+      lead(.642,-.014,.66);lead(.531,.19,.72);lead(.502,.39,.8);
+      lead(.515,.58,.92);lead(.582,.742,1);
+      lead(.707,.814,1.1);lead(.853,.792,1.14);
+      lead(.928,.823,1.16);lead(.957,1.012,1.12);
+      const tech=bounds(document.querySelector('.tech'));
+      at(tech,.918,.972,.86);
+      at(projects[0],.789,-.15,.88);
+      // Bend along the text side of each project, alternating left and right.
+      projects.forEach((box,i)=>{
+        if(i===0){
+          at(box,.843,.113,.98);at(box,.946,.418,1.02);at(box,.837,.756,1.06);
+        }else if(i%2){
+          at(box,.484,.002,1.09);at(box,.149,.246,1.02);at(box,.055,.5,.96);
+          at(box,.179,.78,1);
+        }else{
+          at(box,.549,.012,1.07);at(box,.851,.242,1.08);at(box,.943,.536,1.06);
+          at(box,.825,.835,1);
+        }
+      });
+      at(plan,projects.length%2 ? .51 : .306,.045,.94);at(plan,.177,.245,.96);
+      at(plan,.056,.525,1.03);at(plan,.199,.809,1.06);
+      at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);
+      at(footer,.683,.465,.96);at(footer,.535,2.72,.92);
     }
-    if(wide){
-      // A horizontal hold prevents the hanging span disappearing below
-      // very short landscape screens.
-      for(let i=1;i<stops.length;i++){
-        const s=stops[i],flip=s[1]>.5;
-        s[1]=-.075;s[2]=flip ? .54:-.09;s[3]=1.075;s[4]=flip?-.09:.54;
-        s[5]*=.55;s[6]=1.034;
+    // Keep two spare links outside the last visible tile as the phase wraps.
+    const tail=keys[keys.length-1];
+    key(tail[0]-large,tail[1]+2*large,tail[2]);
+    return keys;
+  }
+
+  // Construct one length-parametrised spine. Use the same link index on either
+  // side of a tile boundary, so depth, orientation and enamel colour match.
+  function buildSpine(){
+    const keys=anchors(), path=[];
+    const copyZones=[...document.querySelectorAll('.story,.summary,#steps,#contact .wrap')].map(bounds);
+    let distance=0;
+    const length=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
+    for(let i=0;i<keys.length-1;i++){
+      const a=keys[max(0,i-1)],b=keys[i],c=keys[i+1],d=keys[min(keys.length-1,i+2)];
+      const span=length(b,c),before=span/(span+length(a,b)),after=span/(span+length(c,d));
+      const steps=max(16,Math.ceil(span/4));
+      for(let j=0;j<steps;j++){
+        const t=j/steps,v=1-t;
+        const coord=k=>mix(b[k],c[k],t*t*(3-2*t))+
+          t*v*(v*before*(c[k]-a[k])-t*after*(d[k]-b[k]));
+        const current=[coord(0),coord(1),coord(2)];
+        const prev=path[path.length-1];
+        if(prev)distance+=length(current,prev)/(pitch*(current[2]+prev[2])*.5);
+        current.push(distance);
+        path.push(current);
       }
     }
-    targets(scroll);
-    links.length=joints.length=ties.length=bends.length=0;
-    for(let i=0;i<2;i++){
-      const grip=pull[i];grip.v.fill(0);
-      for(let k=0;k<3;k++)grip.p[k]=ends[i][k];
+    links.length=0;
+    let cursor=1;
+    for(let n=0;n<distance;n++){
+      while(cursor<path.length-1&&path[cursor][3]<n)cursor++;
+      const a=path[cursor-1],b=path[cursor],v=(n-a[3])/(b[3]-a[3]||1);
+      const u=path[max(0,cursor-3)],w=path[min(path.length-1,cursor+2)];
+      const tangent=Math.atan2(w[1]-u[1],w[0]-u[0]);
+      const y=mix(a[1],b[1],v);
+      const x=mix(a[0],b[0],v), size=mix(a[2],b[2],v);
+      const underCopy=Number(copyZones.some(box=>y>box.y-10&&y<box.y+box.h+8&&
+        x>box.x-size*.28&&x<box.x+box.w+size*.28));
+      links.push({x,y,size,underCopy,tx:cos(tangent),ty:sin(tangent),n});
     }
-    // Exact catenary seed at equal arc-length intervals. It is discarded
-    // immediately, so no intermediate link has a prescribed resting point.
-    const A=ends[0],B=ends[1],X=B[0]-A[0],D=B[1]-A[1],Z=B[2]-A[2];
-    const R=hypot(X,Z)||.001,run=sqrt(max(0,length*length-D*D));
-    lo=0;hi=length*12;
-    for(let k=0;k<32;k++){
-      const c=(lo+hi)*.5;
-      if(2*c*Math.sinh(R/(2*c))>run)lo=c;else hi=c;
+    for(const node of links){
+      const a=links[node.n-1]||node,c=links[node.n+1]||node;
+      node.turn=.5*(a.tx*c.ty-a.ty*c.tx);
     }
-    const mid=R*.5+hi*Math.atanh(clamp(D/length,-.999,.999));
-    const s0=-hi*Math.sinh(mid/hi);
-    for(let i=0;i<=N;i++){
-      const s=s0+L*i,f=(mid+hi*Math.asinh(s/hi))/R;
-      const p=vec(A[0]+f*X,A[1]+hypot(hi,s0)-hypot(hi,s),A[2]+f*Z);
-      const a={p,last:p.slice(),v:vec(),mass:0,inv:0};
-      joints.push(a);
-      if(!i)continue;
-      const b=joints[i-1],red=(i-1-Math.floor(N*.54))%5===0;
-      const mass=red?1.13:1;
-      a.mass+=mass*.5;b.mass+=mass*.5;
-      const axis=vec();unit(axis,p[0]-b.p[0],p[1]-b.p[1],p[2]-b.p[2]);
-      links.push({index:i-1,a:b,b:a,red,mass,axis,angle:0,omega:0,I:.043*mass*S*S,
-        center:vec(),v:vec(),up:vec(),sx:0,sy:0,scale:1});
-      ties.push({a:b,b:a,len:L,lambda:0});
-      if(i>1)bends.push({a:joints[i-2],b:a,len:L*1.74,lambda:0});
+    // Map scroll to arc length. Smooth over nearby bends, so even a horizontal
+    // section of chain has a finite scroll interval in which to cross the page.
+    const radius=narrow?10:7;
+    for(const node of links){
+      let sum=0,weight=0;
+      for(let j=-radius;j<=radius;j++){
+        const other=links[node.n+j];
+        if(!other)continue;
+        const w=radius+1-abs(j);
+        sum+=w*other.y;weight+=w;
+      }
+      const prev=links[node.n-1];
+      node.at=prev?max(sum/weight,prev.at+pitch*node.size*.29):sum/weight;
     }
-    for(const a of joints)a.inv=1/a.mass;
-    // Settle to gravity before the first paint. No clock-driven forces.
-    for(let i=0;i<22;i++)step(scroll,0,true);
-    for(const a of joints)a.v.fill(0);
-    for(const b of links)b.omega=b.angle=0;
-    driving=energy=0;
   }
 
-  // XPBD: accumulated Lagrange multiplier per constraint and time step.
-  // Locked pitch and unilateral hinge stops prevent stretch and folding.
-  function solve(c,alpha,limit){
-    const a=c.a,b=c.b,p=a.p,q=b.p;
-    const x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2],dist=length3(x,y,z)||1e-8;
-    const C=dist-c.len;
-    if(limit&&C>=0&&c.lambda===0)return;
-    let dl=(-C-alpha*c.lambda)/(a.inv+b.inv+alpha);
-    if(limit)dl=max(-c.lambda,dl);
-    c.lambda+=dl;
-    const l=dl*a.inv/dist,r=dl*b.inv/dist;
-    p[0]-=x*l;p[1]-=y*l;p[2]-=z*l;
-    q[0]+=x*r;q[1]+=y*r;q[2]+=z*r;
+  // The enamel link with id 0 follows the reader. A fixed viewport reference
+  // avoids a jump when a mobile browser hides its controls during a swipe.
+  function follow(scroll){
+    const y=scroll+focusHeight*.52;
+    let a=0,b=links.length-1;
+    while(b-a>1){
+      const mid=(a+b)>>1;
+      if(links[mid].at<=y)a=mid;else b=mid;
+    }
+    const gap=links[b].at-links[a].at;
+    const t=max(0,min(1,(y-links[a].at)/gap)),v=1-t;
+    const m0=a?2*gap/(links[b].at-links[a-1].at):1;
+    const m1=b+1<links.length?2*gap/(links[b+1].at-links[a].at):1;
+    return a+t*t*(3-2*t)+t*v*(v*m0-t*m1);
   }
 
-  // The linearized hinge Jacobian gives a tridiagonal system. The
-  // forward and backward sweeps keep this final projection O(link count).
-  function projectLength(){
-    let prev=null;
-    for(const t of ties){
-      const p=t.a.p,q=t.b.p;
-      const x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2],d=length3(x,y,z)||1e-8;
-      t.x=x/d;t.y=y/d;t.z=z/d;
-      let diag=t.a.inv+t.b.inv+.0001,err=L-d;
+  // Bounded backing stores let the chain span tall pages without a giant WebGL buffer.
+  function measure(){
+    if(dialog.open)return;
+    if(W!==track.clientWidth||abs(innerHeight-focusHeight)>150)focusHeight=innerHeight;
+    W=track.clientWidth;fullHeight=track.clientHeight;
+    if(!W||!fullHeight)return;
+    narrow=matchMedia('(max-width:750px)').matches;
+    scene=bounds(stage);
+    H=narrow?544:704;
+    const scale=min(gl?2:1.55,max(gl?1:1.35,devicePixelRatio||1),sqrt(13000000/(W*fullHeight)));
+    const width=Math.round(W*scale),height=Math.round(H*scale);
+    if(canvas.width!==width||canvas.height!==height){
+      canvas.width=width;canvas.height=height;
+    }
+    release();
+    buildSpine();
+    resetInput();
+    bodies.length=pool.length=links.length-1;
+    setGuide(follow(lastScroll),true);
+    const length=Math.ceil(fullHeight/H);
+    while(tiles.length>length)tiles.pop().ctx.canvas.remove();
+    for(let i=0;i<length;i++){
+      if(!tiles[i]){
+        const el=document.createElement('canvas');
+        track.appendChild(el);
+        tiles[i]={ctx:el.getContext('2d')};
+      }
+      const tile=tiles[i],el=tile.ctx.canvas;
+      tile.top=H*i;
+      if(el.width!==width||el.height!==height){el.width=width;el.height=height}
+      el.style.height=H+'px';
+
+
+    }
+    dirty=true;request();
+  }
+
+  // Linked particles with distance constraints. The loose springs return each
+  // link to its section, while the joints transfer momentum down the chain.
+  let drag=null,hover=null;
+  function constrain(a,b,rest,limit){
+    const p=a.p,q=b.p,dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2];
+    const squared=dx*dx+dy*dy+dz*dz;
+    if(limit&&squared>=rest*rest)return;
+    const length=sqrt(squared)||1;
+    const correction=(length-rest)/length;
+    const share=drag?.link===a ? .16 : drag?.link===b ? .84 : .5;
+    const m=correction*share,k=correction-m;
+    p[0]+=dx*m;p[1]+=dy*m;p[2]+=dz*m;
+    q[0]-=dx*k;q[1]-=dy*k;q[2]-=dz*k;
+  }
+  // The spline is only a guide. Each solid link keeps its own velocity,
+  // torsion and position in the moving frame as it travels around the page.
+  const bodies=[],pool=[];
+  const h=1/120;
+  let speed=0,accumulator=0,lastScroll=0,travel=0,activeUntil=0;
+  let rippleTime=-2,rippleId=0;
+  let pointerX=0,pointerY=0,nearMouse=false,contact=0;
+  const scrollPosition=()=>max(0,min(scrollY,fullHeight-innerHeight));
+
+  function setGuide(distance,reset=false){
+    // Friction dissipates lateral energy as more links pass through a bend.
+    const advance=abs(distance-phase),carry=Math.exp(-.145*advance);
+    phase=distance;
+    const count=links.length-1,whole=Math.floor(phase),u=phase-whole,v=1-u;
+    const w0=-.5*u*v*v,w3=-.5*v*u*u;
+    const w1=v*v*(1+2*u)-w3,w2=u*u*(1+2*v)-w0;
+    for(let n=0;n<count;n++){
+      const b=links[n],c=links[n+1],a=links[n-1]||b,d=links[n+2]||c;
+      const x=w0*a.x+w1*b.x+w2*c.x+w3*d.x;
+      const y=w0*a.y+w1*b.y+w2*c.y+w3*d.y;
+      const id=n-whole,slot=(id+count)%count;
+      const body=pool[slot]??={p:[0,0,0],v:[0,0,0],last:[0,0,0]};
+      bodies[n]=body;
+      const size=mix(b.size,c.size,u);
+      if(reset||body.id!==id){
+        body.id=id;
+        body.p[0]=x;body.p[1]=y;body.p[2]=0;
+        body.v.fill(0);
+        body.roll=body.spin=body.grip=body.flash=0;
+        body.weight=id%5===0 ? 1.12 : 1;
+      }else{
+        // Carry displacement and momentum through node crossings.
+        const offset=hypot(body.p[0]-body.x,body.p[1]-body.y)/body.size;
+        const retain=carry*(size/body.size)*Math.exp(-advance*.55*smooth(.26,.64,offset));
+        body.p[0]=x+retain*(body.p[0]-body.x);
+        body.p[1]=y+retain*(body.p[1]-body.y);
+        body.p[2]*=retain;
+        for(let i=0;i<3;i++)body.v[i]*=retain;
+      }
+      body.x=x;body.y=y;body.size=size;
+      body.tx=mix(b.tx,c.tx,u);body.ty=mix(b.ty,c.ty,u);
+      body.turn=mix(b.turn,c.turn,u);
+      body.cover=mix(b.underCopy,c.underCopy,u);
+      const prev=bodies[n-1];
       if(prev){
-        const off=-t.a.inv*(prev.x*t.x+prev.y*t.y+prev.z*t.z);
-        prev.upper=off*prev.inv;
-        diag-=off*prev.upper;
-        err-=off*prev.rhs;
-      }
-      t.inv=1/diag;t.rhs=err*t.inv;t.upper=0;prev=t;
-    }
-    let next=0;
-    for(let i=N-1;i>=0;i--){
-      const t=ties[i];
-      next=t.rhs-t.upper*next;
-      const a=t.a.p,b=t.b.p,l=t.a.inv*next,r=t.b.inv*next;
-      a[0]-=l*t.x;a[1]-=l*t.y;a[2]-=l*t.z;
-      b[0]+=r*t.x;b[1]+=r*t.y;b[2]+=r*t.z;
-    }
-  }
-
-  function tether(a,goal,k){
-    const p=a.p,gain=a.inv/(a.inv+k);
-    for(let j=0;j<3;j++)p[j]+=(goal[j]-p[j])*gain;
-  }
-
-  function grab(){
-    // The pointer acts on a material point of the selected rigid bar.
-    const {link:b,u,hand:goal}=fingers,l=1-u;
-    const d=l*l*b.a.inv+u*u*b.b.inv+.18;
-    for(let j=0;j<3;j++){
-      const correction=(goal[j]-mix(b.a.p[j],b.b.p[j],u))/d;
-      b.a.p[j]+=l*b.a.inv*correction;
-      b.b.p[j]+=u*b.b.inv*correction;
-    }
-  }
-
-  const contact={len:0,a:null,b:null,lambda:0};
-  function selfContact(){
-    contact.len=1.09*L;
-    for(let i=0;i<N-2;i++){
-      const a=joints[i];
-      for(let j=i+3;j<=N;j++){
-        const b=joints[j];
-        if(abs(a.p[1]-b.p[1])>contact.len || abs(a.p[0]-b.p[0])>contact.len)continue;
-        contact.a=a;contact.b=b;contact.lambda=0;
-        solve(contact,0,true);
+        const spacing=pitch*.5*(size+prev.size);
+        body.rest=max(.956*spacing,min(spacing,hypot(x-prev.x,y-prev.y)));
       }
     }
   }
 
-  // Two independently sprung pulls. The leading grip responds first.
-  // When the user reverses, the old velocity is not discarded.
-  function drive(scroll,dy){
-    targets(scroll);
-    const force=clamp(dy/(dt*max(440,H)*1.8),-1,1);
-    driving+=(force-driving)*.13;
-    for(let end=0;end<2;end++){
-      const g=pull[end],sign=end?1:-1;
-      const frequency=12+sign*driving*5;
-      for(let k=0;k<3;k++){
-        // Lift one end out of the picture plane as the other drops.
-        const travel=k===2?sign*span*.115:k===0?sign*W*.083:H*.047;
-        const bias=driving*travel;
-        const acceleration=(ends[end][k]+bias-g.p[k])*frequency*frequency-1.64*frequency*g.v[k];
-        g.v[k]=clamp(g.v[k]+dt*acceleration,-span*2.5,span*2.5);
-        g.p[k]+=g.v[k]*dt;
-      }
-    }
-    // A hand cannot pull the two ends farther apart than the chain length.
-    const a=pull[0].p,b=pull[1].p,d=gap(a,b);
-    const excess=max(0,1-N*L*.995/d);
-    for(let k=0;k<3;k++){
-      const s=(b[k]-a[k])*excess;
-      a[k]+=s*(.5+.32*driving);b[k]-=s*(.5-.32*driving);
-    }
+  function resetInput(){
+    speed=travel=accumulator=activeUntil=contact=0;
+    lastScroll=scrollPosition();
+    rippleTime=-2;
   }
-  function step(scroll,dy,settle=false){
-    if(!settle)drive(scroll,dy);
-    if(fingers){
-      const f=fingers,hand=f.hand??=f.origin.slice();
-      const gain=min(.52,.245*L/max(.001,gap(hand,f.goal)));
-      for(let j=0;j<3;j++)hand[j]+=gain*(f.goal[j]-hand[j]);
+
+  // A short transverse impulse travels through the joints. Use the actual
+  // link normal so a flick follows the bend, even after a direction change.
+  function pluck(link,amount){
+    const kick=link.size*amount;
+    link.v[0]-=link.ty*kick;
+    link.v[1]+=link.tx*kick;
+    link.v[2]+=abs(kick)*.92;
+    link.spin+=amount*1.35;
+    link.flash=1;
+    rippleTime=clock;rippleId=link.id;
+    activeUntil=performance.now()+1550;
+    request();
+  }
+
+  function simulate(dt,scroll){
+    accumulator+=dt;
+    travel+=scroll-lastScroll;
+    lastScroll=scroll;
+    const steps=Math.floor(accumulator/h);
+    if(!steps)return;
+    accumulator-=steps*h;
+    const from=scroll-travel;
+    // Snap for navigation jumps, not for individual wheel ticks or swipes.
+    if(abs(travel)>max(450,innerHeight*.72)){
+      setGuide(follow(scroll),true);
+      speed=travel=0;rippleTime=-2;
     }
-    const damp=settle ? .913:.984;
-    for(const a of joints){
-      for(let k=0;k<3;k++){
-        a.last[k]=a.p[k];
-        a.p[k]+=a.v[k]*damp*dt;
+    const start=travel ? from : scroll;
+    travel=0;
+    for(let sub=1;sub<=steps;sub++){
+      const page=mix(start,scroll,sub/steps),goal=follow(page);
+      // A damped drive in link units filters wheel steps, but never lets a
+      // fast swipe leave the red leading link more than a short span behind.
+      const error=goal-phase,limit=narrow?2.25:1.55;
+      const acceleration=1024*error-42*speed;
+      speed+=h*acceleration;
+      const next=max(0,min(links.length-1,goal+max(-limit,min(limit,phase+speed*h-goal))));
+      if(abs(error)<.0001&&abs(speed)<.002){
+        if(phase!==goal)setGuide(goal);
+        speed=0;
+      }else setGuide(next);
+      clock+=h;
+      contact+=((nearMouse&&!drag?1:0)-contact)*.11;
+      const pull=Math.tanh(acceleration/(narrow?540:340));
+      const run=Math.tanh(speed/(narrow?29:19));
+      if(abs(pull)>.68&&abs(run)>.2&&clock-rippleTime>1.3){
+        rippleTime=clock;rippleId=0;
       }
-      a.p[1]+=gravity*dt*dt;
-    }
-    for(const c of ties)c.lambda=0;
-    for(const c of bends)c.lambda=0;
-    const iterations=fingers?20:12;
-    const compliance=1e-8/(dt*dt);
-    for(let pass=0;pass<iterations;pass++){
-      tether(joints[0],pull[0].p,fingers?27:4);
-      tether(joints[N],pull[1].p,fingers?27:4);
-      if(fingers)grab();
-      if(pass%5===0)selfContact();
-      for(let i=0;i<bends.length;i++)solve(bends[i],.001,true);
-      for(let i=0;i<N;i++)solve(ties[pass%2?N-1-i:i],compliance,false);
-    }
-    // Resolve residual length error simultaneously, without stretching
-    // the first few links when a grip moves faster than a slack span.
-    if(!settle){
-      projectLength();
-      projectLength();
-      // Large drag impulses can activate both the bend and pitch limits.
-      for(let j=0;j<5;j++){
-        let clipped=false;
-        for(const c of bends){
-          if(gap(c.a.p,c.b.p)<c.len*.995){
-            c.lambda=0;solve(c,0,true);clipped=true;
+      const radial=speed*speed;
+      for(let n=0;n<bodies.length;n++){
+        const link=bodies[n],{p,v,last,size,id,x,y,tx,ty,turn,weight}=link;
+        const left=bodies[n-1]||link,right=bodies[n+1]||link;
+        const held=drag?.link===link;
+        const grip=drag?Math.exp(-((id-drag.link.id)**2)/11):0;
+        const distance=abs(id);
+        const load=1-smooth(5,24,distance);
+        const kick=pull*Math.exp(-.14*id*id);
+        const bend=-.48*Math.tanh(radial*turn/68)*load;
+        // A little slack hangs below each bend. The free spans sway slowly
+        // at rest. The outside of a turn carries the load as speed rises.
+        const angle=clock*1.23-id*.27;
+        const sway=.135*sin(angle)+.048*sin(clock*1.84+id*.43)+.079*pointer[0]+.04*pointer[1];
+        const clearance=.54+.46*smooth(.018,.15,min(x/W,1-x/W));
+        const cross=(sway+bend+.30*kick)*clearance;
+        const sag=.092+.041*sin(clock*.93+id*.31);
+        const lag=-.13*load*pull;
+        const dx=(p[0]-pointerX)/size,dy=(p[1]-page-pointerY)/size;
+        const touch=contact*(1-smooth(.05,3.8,dx*dx+dy*dy));
+        const push=.28*touch*Math.tanh((dy*tx-dx*ty)*2.6);
+        const aimX=x+size*(lag*tx-(cross+push)*ty);
+        const aimY=y+size*(lag*ty+(cross+push)*tx+sag);
+        const aimZ=size*(.18*cos(angle*.83)+.094*sin(clock*1.67+id*.42)
+          +.28*run*load*sin(.39*id)+.45*kick+.37*touch);
+        const stiffness=held?860:73/weight;
+        const damping=Math.exp(-(held?34:5.8)*h);
+        for(let i=0;i<3;i++){
+          last[i]=p[i];
+          const target=held?drag.goal[i]:i===0?aimX:i===1?aimY:aimZ;
+          // Transverse tension and damping transmit a local movement to
+          // adjacent free links. Distance constraints below keep them joined.
+          const offset=p[i]-(i===0?x:i===1?y:0);
+          const delta=left.p[i]+right.p[i]-2*offset-
+            (i===0?left.x+right.x:i===1?left.y+right.y:0);
+          const tension=held?0:145*delta+4*(left.v[i]+right.v[i]-2*v[i]);
+          v[i]=(v[i]+(stiffness*(target-p[i])+tension)*h)*damping;
+        }
+        // Torsion moves out from the leading link rather than rotating all
+        // the links together. Enamel links carry a little more inertia.
+        const coupling=left.roll+right.roll-2*link.roll;
+        const lean=run*load*(.23*ty+.17*tx-.29*Math.tanh(3*turn));
+        const rotate=lean+.135*pointer[0]+.19*sin(angle)+.255*touch+
+          .085*v[2]/size+grip*(drag?.roll||0);
+        link.spin+=h*((78*(rotate-link.roll)+510*coupling+160*kick)/weight-5.8*link.spin);
+        link.grip+=(max(grip,touch*.46)-link.grip)*.12;
+        link.flash=max(link.flash*.96,abs(kick)*.95,min(.9,abs(link.spin)*.14));
+      }
+      for(const link of bodies){
+        for(let i=0;i<3;i++)link.p[i]+=link.v[i]*h;
+        link.roll+=h*link.spin;
+      }
+      const passes=drag?14:(abs(run)>.55?11:7);
+      for(let pass=0;pass<passes;pass++){
+        for(let j=1;j<bodies.length;j++){
+          const i=pass%2?bodies.length-j:j;
+          const a=bodies[i-1],b=bodies[i];
+          if(i>1 && pass%2===0)constrain(bodies[i-2],b,(a.rest+b.rest)*.865,true);
+          constrain(a,b,b.rest,false);
+          if(narrow){
+            const pad=b.size*.318;
+            b.p[0]+=.42*(max(pad,min(W-pad,b.p[0]))-b.p[0]);
           }
         }
-        let lengthError=false;
-        for(const c of ties){
-          if(abs(gap(c.a.p,c.b.p)-L)>.0005*L){lengthError=true;break}
-        }
-        if(!clipped&&!lengthError)break;
-        projectLength();
       }
-    }
-    energy=0;
-    for(const a of joints){
-      for(let j=0;j<3;j++){
-        const velocity=(a.p[j]-a.last[j])/dt;
-        a.v[j]=clamp(velocity,-span*4,span*4);
-        energy=max(energy,abs(a.v[j]));
+      for(const {p,v,last,size} of bodies){
+        // A guide correction must not be re-injected as an impact at the
+        // next step, especially after a fast scroll through a tight corner.
+        const transfer=drag ? 1 : .94-.64*abs(run);
+        const maxSpeed=size*8;
+        for(let i=0;i<3;i++)
+          v[i]=max(-maxSpeed,min(maxSpeed,mix(v[i],(p[i]-last[i])/h,transfer)));
       }
-    }
-    for(let i=0;i<N;i++){
-      const b=links[i],a=b.a.p,c=b.b.p,axis=b.axis;
-      const oldX=axis[0],oldY=axis[1],oldZ=axis[2];
-      unit(axis,c[0]-a[0],c[1]-a[1],c[2]-a[2]);
-      for(let k=0;k<3;k++){
-        b.center[k]=.5*(a[k]+c[k]);
-        b.v[k]=.5*(b.a.v[k]+b.b.v[k]);
-      }
-      // Pitch and yaw are the angular motion of the two end masses.
-      // Twist is integrated around the shaft; hinges transmit torque.
-      const lean=(oldX*axis[1]-oldY*axis[0])*.25+(axis[2]-oldZ)*.52;
-      const left=links[i-1]||b,right=links[i+1]||b;
-      const twist=left.angle+right.angle-2*b.angle;
-      const grip=fingers?.link===b ? 120*(fingers.twist-b.angle) : 0;
-      const torque=.043*S*S*(455*twist-26*b.angle+grip+lean*6/dt);
-      b.omega=(b.omega+dt*torque/b.I)*.965;
-    }
-    for(const b of links){
-      b.angle+=b.omega*dt;
-      energy=max(energy,S*abs(b.omega));
     }
   }
 
-  // Same perspective camera for the entire chain. The CPU fallback uses
-  // the identical rigid transforms when WebGL2 isn't available.
-  function put(i,x,y,z,size,xx,xy,xz,yx,yy,yz,zx,zy,zz,metal,opacity,eyeX,eyeY,focal){
-    if(gl){
-      const o=i*16,m=matrices;
-      m[o]=x;m[o+1]=y;m[o+2]=z;m[o+3]=size;
-      m[o+4]=xx;m[o+5]=xy;m[o+6]=xz;m[o+7]=metal;
-      m[o+8]=yx;m[o+9]=yy;m[o+10]=yz;m[o+11]=opacity;
-      m[o+12]=zx;m[o+13]=zy;m[o+14]=zz;
-      return;
-    }
-    let j=i*points*stride;
+  // Transform a solid mesh with roll, elevation and heading, followed by
+  // perspective division. Depth testing resolves the interlocking surfaces.
+  function place(id,x,y,z,size,heading,elevation,roll,metal,opacity,eyeX=x,eyeY=y,focal=1200,light=0,tilt=0){
+    const c=cos(roll),s=sin(roll),a=cos(heading),b=sin(heading);
+    const f=cos(elevation),g=sin(elevation);
+    const xx=a*f,xy=b*f,xz=g;
+    const yx=-a*g*s-b*c,yy=-b*g*s+a*c,yz=f*s;
+    const zx=-a*g*c+b*s,zy=-b*g*c-a*s,zz=f*c;
+    const ca=cos(light),sa=sin(light),ct=cos(tilt),st=sin(tilt);
+    const lx=ct*(ca*xx-sa*xy)+st*xz,ly=ct*(ca*yx-sa*yy)+st*yz,lz=ct*(ca*zx-sa*zy)+st*zz;
+    const rx=sa*xx+ca*xy,ry=sa*yx+ca*yy,rz=sa*zx+ca*zy;
+    let j=id*points*stride;
     for(let k=0;k<pos.length;k+=3){
       const u=pos[k],v=pos[k+1],w=pos[k+2];
       const nx=normals[k],ny=normals[k+1],nz=normals[k+2];
@@ -507,240 +563,104 @@
       vertices[j++]=eyeX+(X-eyeX)*perspective;
       vertices[j++]=eyeY+(Y-eyeY)*perspective;
       vertices[j++]=Z;
-      vertices[j++]=xx*nx+yx*ny+zx*nz;
-      vertices[j++]=xy*nx+yy*ny+zy*nz;
+      vertices[j++]=lx*nx+ly*ny+lz*nz;
+      vertices[j++]=rx*nx+ry*ny+rz*nz;
       vertices[j++]=metal;
       vertices[j++]=opacity;
     }
   }
-
-  // Keep the original model inspector independent from the page simulation.
-  function place(id,x,y,z,size,heading,elevation,roll,metal,opacity,eyeX,eyeY,focal){
-    const c=cos(roll),s=sin(roll),a=cos(heading),b=sin(heading);
-    const f=cos(elevation),g=sin(elevation);
-    put(id,x,y,z,size,a*f,b*f,g,-a*g*s-b*c,-b*g*s+a*c,f*s,
-      -a*g*c+b*s,-b*g*c-a*s,f*c,metal,opacity,eyeX,eyeY,focal);
-  }
-
-  const normal=vec(),binormal=vec(),initial=vec(0,0,1);
-  function layout(scroll){
-    const bright=1-smooth(0,H*.69,scroll);
+  function layout(tile,scroll,t){
     let count=0;
-    for(let i=0;i<N;i++){
-      const b=links[i],p=b.center,t=b.axis;
-      // Parallel transport keeps adjacent planes interlaced, including when
-      // the chain points at the camera. No world-up singularity in a loop.
-      const seed=i?links[i-1].up:initial;
-      const d=dot(t,seed);
-      unit(normal,seed[0]-d*t[0],seed[1]-d*t[1],seed[2]-d*t[2]);
-      if(!i){initial[0]=normal[0];initial[1]=normal[1];initial[2]=normal[2]}
-      b.up[0]=normal[0];b.up[1]=normal[1];b.up[2]=normal[2];
-      cross(binormal,normal,t);
-      const roll=.71+(i&1)*PI*.5+b.angle;
-      const c=cos(roll),s=sin(roll);
-      const k=F/(F-p[2]);
-      const x=b.sx=W*.5+(p[0]-W*.5)*k,y=b.sy=H*.5+(p[1]-H*.5)*k;
-      b.scale=k;
-      const r=S*k*.52;
-      if(x+r<0||x-r>W||y+r<0||y-r>H)continue;
-      let cover=0;
-      for(const zone of copy){
-        const dx=max(zone.x-x,0,x-zone.r),dy=max(zone.y-scroll-y,0,y+scroll-zone.b);
-        cover=max(cover,1-smooth(.09*r,1.35*r,hypot(dx,dy)));
-      }
-      const focus=fingers?1-smooth(0,3,abs(fingers.link.index-i)):hover===b ? .7:0;
-      const alpha=mix(mix((b.red ? .62:.49),.99,bright),small ? .18:.23,cover);
-      const opacity=mix(alpha,.99,focus*(1-cover*.8));
-      put(count++,p[0],p[1],p[2],S,
-        t[0],t[1],t[2],
-        c*binormal[0]+s*normal[0],c*binormal[1]+s*normal[1],c*binormal[2]+s*normal[2],
-        c*normal[0]-s*binormal[0],c*normal[1]-s*binormal[1],c*normal[2]-s*binormal[2]
-      ,b.red?1:0,opacity,W*.5,H*.5,F);
+    const recess=.58*smooth(0,scene.h*.57,scroll);
+    for(let n=0;n<bodies.length;n++){
+      const node=bodies[n],{p,size,id,roll,grip,cover,flash}=node;
+      const y=p[1];
+      if(y+size<tile.top||y-size>tile.top+H)continue;
+      if(count===LIMIT)break;
+      const prev=bodies[max(0,n-1)].p,next=bodies[min(bodies.length-1,n+1)].p;
+      const dx=next[0]-prev[0],dy=next[1]-prev[1];
+      const heading=Math.atan2(dy,dx),elevation=Math.atan2(next[2]-prev[2],hypot(dx,dy));
+      const heroWeight=smooth(scene.y-.05*scene.h,scene.y+.24*scene.h,y)*
+        (1-smooth(scene.y+.78*scene.h,scene.y+scene.h*1.04,y));
+      const twist=.74+(id&1)*PI*.5+.14*sin(.48*id-t*.68)+.58*Math.tanh(roll/.58);
+      const focus=abs(id)<2 ? (id===0 ? .38 : .105) : 0;
+      // A turning link catches the key light. The reflection travels out
+      // from the point of contact at the speed of the torsional wave.
+      const age=t-rippleTime;
+      const glint=(1-smooth(.22,.96,age))*(1-smooth(.12,2.1,abs(abs(id-rippleId)-age*21)));
+      const shine=min(1,flash+.21*abs(sin(t*1.04-id*.24))+.85*glint);
+      const base=mix(min(.98,.44+focus+.22*shine),(narrow ? .24 : .30)+focus*.25,cover);
+      const opacity=mix(base,max(base,.98-recess),heroWeight);
+      // The softbox reflection changes with depth and the swing of the metal.
+      const light=.155*sin(t*1.12-.38*id)+.26*roll+.32*p[2]/size;
+      const tilt=.095*sin(.82*t+.27*id)+.24*glint+.12*Math.tanh(node.spin*.26);
+      place(count++,p[0],y-tile.top,p[2],size,heading,elevation,twist,id%5===0?1:0,
+        mix(opacity,1,max(grip,hover===node ? .65 : 0)),p[0],y-tile.top,1250,light,tilt);
     }
     return count;
   }
 
-  // Only the existing background layer moves into viewport coordinates.
-  // A single canvas replaces the old stack of page-sized backing stores.
-  const paused=()=>hero.classList.contains('paused');
-  const sections=[...document.querySelectorAll('.work,#plan,#contact')];
-  let copy=[],screenW=0,screenH=0,prevTime=0,pending=0,frameTime=0;
-  let lastScroll=0,accumulator=0,still=0,dirty=false,asleep=true;
-  const scrollPosition=()=>max(0,min(scrollY,max(0,document.documentElement.scrollHeight-innerHeight)));
-  Object.assign(track.style,{position:'fixed',inset:'0',height:'100%',pointerEvents:'none'});
-  Object.assign(canvas.style,{width:'100%',height:'100%',pointerEvents:'none'});
-  track.appendChild(canvas);
-
-  function measure(){
-    if(dialog.open)return;
-    const w=track.clientWidth,h=track.clientHeight;
-    if(!w||!h)return;
-    const scroll=scrollPosition(),bottom=hero.getBoundingClientRect().bottom+scrollY;
-    const positions=sections.map(el=>{
-      const r=el.getBoundingClientRect();
-      return r.top+scrollY+.5*(r.height-h);
-    });
-    let edge=h*.70;
-    for(let i=0;i<positions.length;i++){
-      positions[i]=max(edge,positions[i]);
-      edge=positions[i]+h*.32;
-    }
-    const selector='.intro h1,.intro p,.intro .actions,.base .settings,.tech,.section-title,.work-index,.story,.summary,#steps,#contact .wrap,footer';
-    copy=[...document.querySelectorAll(selector)].map(el=>{
-      const r=el.getBoundingClientRect();
-      return {x:r.left,r:r.right,y:r.top+scrollY,b:r.bottom+scrollY};
-    });
-    if(!N||w!==W||abs(h-H)>max(100,H*.17)){
-      release();
-      initial[0]=initial[1]=0;initial[2]=1;
-      build(w,h,scroll,bottom,positions);
-      lastScroll=scroll;
-    }else{
-      // Changes to the accordion must not reset an airborne chain.
-      for(let i=0;i<positions.length;i++){
-        stops[2+2*i][0]=positions[i];
-        if(i)stops[1+2*i][0]=mix(positions[i-1],positions[i],.49);
-      }
-    }
-    const scale=min(devicePixelRatio||1,gl?2:1.15,sqrt((gl?3100000:1160000)/(w*h)));
-    screenW=Math.round(w*scale);screenH=Math.round(h*scale);
-    if(canvas.width!==screenW)canvas.width=screenW;
-    if(canvas.height!==screenH)canvas.height=screenH;
-    canvas.style.visibility='visible';
-    dirty=true;
-    wake();
-  }
-  function request(){
-    if(!pending&&!document.hidden&&!dialog.open)pending=requestAnimationFrame(animate);
-  }
-  function wake(){
-    if(asleep)prevTime=0;
-    asleep=false;still=0;request();
-  }
-  function simulate(dtFrame,y){
-    accumulator+=dtFrame;
-    const steps=Math.floor(accumulator/dt);
-    if(!steps)return;
-    accumulator-=steps*dt;
-    const delta=(y-lastScroll)/steps;
-    for(let i=1;i<=steps;i++)step(lastScroll+i*delta,delta);
-    lastScroll=y;
-  }
-  function animate(now){
-    pending=0;
-    if(document.hidden||dialog.open||!N)return;
-    if(!dirty&&now-frameTime<13.2){request();return}
-    const y=scrollPosition(),stop=paused();
-    const elapsed=prevTime?clamp(.001*(now-prevTime),0,1/15):1/60;
-    prevTime=frameTime=now;
-    if(!stop)simulate(elapsed,y);else lastScroll=y;
-    draw(layout(y),null);
-    dirty=false;
-    const moving=energy>.95||abs(driving)>.0005||y!==lastScroll;
-    still=moving?0:still+elapsed;
-    asleep=stop||(!fingers&&still>.22);
-    if(!asleep)request();
-  }
-
-  function hit(x,y,target){
-    if(!N||paused()||dialog.open||target.closest('a,button:not(.work),input,select,textarea,summary,header,.btn,.art,[role=button]'))return null;
-    let chosen=null,best=Infinity;
-    for(const b of links){
-      const dist=hypot(x-b.sx,y-b.sy),radius=max(17,S*b.scale*.44);
-      if(dist<radius&&dist<best){best=dist;chosen=b}
+  function hit(event){
+    if(paused()||dialog.open||event.target.closest('a,button:not(.work),input,summary,header,.btn,.art'))return null;
+    let d=Infinity,chosen=null;
+    for(const node of bodies){
+      const {p,size}=node;
+      const dx=event.pageX-p[0],dy=event.pageY-p[1];
+      const distance=hypot(dx,dy);
+      if(distance<d&&distance<max(23,size*.46)){d=distance;chosen=node}
     }
     return chosen;
   }
-  function pick(x,y,target,id){
-    if(fingers)return false;
-    const b=hit(x,y,target);
-    if(!b)return false;
-    const u=clamp(.5+((x-b.sx)*b.axis[0]+(y-b.sy)*b.axis[1])/(b.scale*L),.12,.88);
-    const origin=vec();
-    for(let k=0;k<3;k++)origin[k]=mix(b.a.p[k],b.b.p[k],u);
-    fingers={link:b,u,goal:origin.slice(),origin,id,x,y,twist:b.angle,moved:false,work:target.closest('.work')};
-    document.body.classList.add('chain-drag');
-    wake();return true;
-  }
-  function move(x,y){
-    const {origin,link:b}=fingers,dx=x-fingers.x,dy=y-fingers.y,r=hypot(dx,dy);
-    if(r>4)fingers.moved=true;
-    const z=origin[2]+min(2.4*S,r*.54,span*.22);
-    const scale=1-z/F;
-    const px=W*.5+(origin[0]-W*.5)/(1-origin[2]/F)+dx;
-    const py=H*.5+(origin[1]-H*.5)/(1-origin[2]/F)+dy;
-    const goal=fingers.goal;
-    goal[0]=W*.5+(px-W*.5)*scale;goal[1]=H*.5+(py-H*.5)*scale;goal[2]=z;
-    // Keep an unreachable grab compliant rather than tearing hinges apart.
-    for(let i=0;i<2;i++){
-      const reach=((i?N-b.index-fingers.u:b.index+fingers.u)+.8)*L;
-      const anchor=pull[i].p,frac=min(1,reach/max(.001,gap(anchor,goal)));
-      for(let k=0;k<3;k++)goal[k]=mix(anchor[k],goal[k],frac);
-    }
-    fingers.twist=clamp((dy*b.axis[0]-dx*b.axis[1])/(2*S),-.95,.95);
-    wake();
-  }
   function release(e){
-    if(e?.pointerId!==undefined&&fingers?.id!==e.pointerId)return;
-    if(fingers){
-      const {link:b,moved,work}=fingers;
-      if(!moved&&e&&['touchend','pointerup'].includes(e.type)){
-        // A tap gives one short kick, not a continuous procedural oscillation.
-        b.a.v[2]+=S*4;b.b.v[2]+=S*4;b.omega+=3.8;
-      }
-      if(moved&&work){
-        const block=evt=>{evt.preventDefault();evt.stopPropagation()};
-        work.addEventListener('click',block,{capture:true,once:true});
-        setTimeout(()=>work.removeEventListener('click',block,true),300);
-      }
-      wake();
+    if(e&&e.pointerId!==undefined&&e.pointerId!==drag?.id)return;
+    if(drag&&e?.type==='pointerup'&&!paused()&&!dialog.open){
+      const {link,roll,moved}=drag;
+      pluck(link,moved?max(-2.2,min(2.2,roll*2)):4.4);
     }
-    fingers=null;hover=null;
+    if(drag?.moved&&drag.work){
+      const block=event=>{event.preventDefault();event.stopPropagation()};
+      drag.work.addEventListener('click',block,{capture:true,once:true});
+      const work=drag.work;
+      setTimeout(()=>work.removeEventListener('click',block,true),300);
+    }
+    drag=null;hover=null;
     document.body.classList.remove('chain-drag','chain-hover');
   }
   document.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='touch'||!e.isPrimary||e.button!==0)return;
-    if(pick(e.clientX,e.clientY,e.target,e.pointerId)){
-      e.preventDefault();e.target.setPointerCapture(e.pointerId);
-    }
+    if(e.button!==0||!e.isPrimary||drag)return;
+    const link=hit(e);
+    if(!link)return;
+    const origin=link.p.slice();
+    drag={link,id:e.pointerId,x:e.pageX,y:e.pageY,origin,goal:origin.slice(),roll:0,work:e.target.closest('.work')};
+    e.target.setPointerCapture(e.pointerId);
+    document.body.classList.add('chain-drag');
+    request();
   });
   document.addEventListener('pointermove',e=>{
-    if(e.pointerType==='touch')return;
-    if(fingers){if(e.pointerId===fingers.id)move(e.clientX,e.clientY);return}
-    const b=hit(e.clientX,e.clientY,e.target);
-    if(b!==hover){
-      hover=b;document.body.classList.toggle('chain-hover',!!b);
-      if(b){
-        // A moving pointer transfers a bounded impulse on first contact.
-        const x=clamp(e.movementX||0,-25,25)*6,y=clamp(e.movementY||0,-25,25)*6;
-        b.a.v[0]+=x;b.b.v[0]+=x;b.a.v[1]+=y;b.b.v[1]+=y;
-        b.omega+=clamp((y*b.axis[0]-x*b.axis[1])/90,-1.7,1.7);
+    if(!drag){
+      const before=hover;
+      hover=e.pointerType==='mouse'?hit(e):null;
+      if(hover && !before && nearMouse && !paused()){
+        const cross=e.movementY*hover.tx-e.movementX*hover.ty;
+        pluck(hover,max(-2.7,min(2.7,cross*.18)));
       }
-      wake();
+      document.body.classList.toggle('chain-hover',!!hover);
+      return;
     }
+    if(drag.id!==e.pointerId)return;
+    const dx=e.pageX-drag.x,dy=e.pageY-drag.y,d=hypot(dx,dy);
+    if(d>5)drag.moved=true;
+    const size=drag.link.size,k=min(1,size*2.35/max(1,d));
+    drag.goal=[drag.origin[0]+dx*k,drag.origin[1]+dy*k, min(d*.52,size*.88)];
+    drag.roll=(dx-dy)*k*.64/size;
   });
-  // Cancel native panning only for a deliberate grab on the metal.
-  // Everywhere else—including links and buttons—scrolling stays native.
-  document.addEventListener('touchstart',e=>{
-    if(e.touches.length!==1){release();return}
-    const t=e.touches[0];
-    if(e.cancelable&&pick(t.clientX,t.clientY,e.target,'touch'))e.preventDefault();
-  },{passive:false});
-  document.addEventListener('touchmove',e=>{
-    if(fingers?.id!=='touch'||e.touches.length!==1)return;
-    if(e.cancelable)e.preventDefault();
-    move(e.touches[0].clientX,e.touches[0].clientY);
-  },{passive:false});
-  for(const name of ['touchend','touchcancel'])addEventListener(name,e=>{
-    if(fingers?.id==='touch')release(e);
-  },{passive:true});
   for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])addEventListener(name,release);
-  addEventListener('scroll',()=>{if(hover&&!fingers)release();wake()},{passive:true});
+  addEventListener('scroll',()=>{if(hover||drag)release();request()},{passive:true});
 
   // Orbit the original GLB assembly. Input stays within the modal, so page
   // scrolling and dragging the background cannot move this camera.
   function inspect(){
-    release();canvas.style.visibility='hidden';
+    release();
     const el=dialog.querySelector('#metal'),ctx=el.getContext('2d');
     const plus=dialog.querySelector('[data-in]'),minus=dialog.querySelector('[data-out]');
     const reset=dialog.querySelector('[data-reset]'),auto=dialog.querySelector('.spin');
@@ -766,7 +686,7 @@
         place(i,w/2+x*cos(yaw)*cos(heading),h/2+x*cos(yaw)*sin(heading),x*sin(yaw),size,
           heading,yaw,twist,model.meshes[node.mesh].primitives[0].material,1,w/2,h/2,focal);
       }
-      draw(model.nodes.length,ctx,w,h,focal);
+      draw(model.nodes.length,ctx,w,h);
       if(gl){ctx.globalCompositeOperation='copy';ctx.drawImage(canvas,0,0)}
       if(spin)redraw();
     }
@@ -820,23 +740,63 @@
   }
   document.addEventListener('inspectChain',inspect);
 
-
+  function request(){
+    if(!scheduled&&!document.hidden&&!dialog.open)scheduled=requestAnimationFrame(animate);
+  }
+  function animate(now){
+    scheduled=0;
+    if(document.hidden||dialog.open||!W||!H)return;
+    const stop=paused();
+    const y=scrollPosition();
+    if(y!==lastScroll||drag)activeUntil=now+1250;
+    // During scrolling and settling, match the browser's animation cadence.
+    const active=now<activeUntil||!!hover;
+    if(!stop&&!dirty&&y===lastScroll&&now-previous<(active ? 14 : 31)){request();return}
+    const elapsed=min(.083,max(0,(now-previous)*.001));
+    previous=now;
+    if(!stop){
+      const blend=1-Math.exp(-elapsed*3.1);
+      pointer[0]+=blend*(target[0]-pointer[0]);
+      pointer[1]+=blend*(target[1]-pointer[1]);
+      simulate(elapsed,y);
+    }else lastScroll=y;
+    const margin=active?135:36;
+    for(const tile of tiles){
+      if(tile.top>y+innerHeight+margin||tile.top+H<y-margin)continue;
+      draw(layout(tile,y,clock),tile.ctx);
+      if(gl){
+        tile.ctx.globalCompositeOperation='copy';
+        tile.ctx.drawImage(canvas,0,0);
+      }
+    }
+    dirty=false;
+    if(!stop)request();
+  }
+  const invalidate=()=>{dirty=true;request()};
   const observer=new ResizeObserver(measure);
-  observer.observe(track);observer.observe(stage);
+  observer.observe(stage);observer.observe(track);
   sections.forEach(el=>observer.observe(el));
-  addEventListener('resize',measure);
+  addEventListener('resize',()=>{if(W!==track.clientWidth)measure()});
   addEventListener('pageshow',measure);
-  document.addEventListener('visibilitychange',()=>{
-    release();prevTime=0;accumulator=0;
-    if(!document.hidden)wake();
-  });
-  dialog.addEventListener('close',()=>{prevTime=0;measure()});
+  addEventListener('pointermove',ev=>{
+    if(!W||paused()||dialog.open)return;
+    pointerX=ev.clientX;pointerY=ev.clientY;
+    nearMouse=ev.pointerType==='mouse';
+    if(!nearMouse)return;
+    target[0]=ev.clientX/W*2-1;
+    target[1]=ev.clientY/innerHeight*2-1;
+  },{passive:true});
+  function mouseOut(){nearMouse=false;target.fill(0);hover=null;document.body.classList.remove('chain-hover')}
+  document.addEventListener('pointerleave',mouseOut);
+  addEventListener('blur',mouseOut);
+  document.addEventListener('visibilitychange',()=>{resetInput();invalidate()});
+  dialog.addEventListener('close',()=>{ measure();invalidate() });
   new MutationObserver(()=>{
-    if(paused())release();
-    prevTime=0;accumulator=0;wake();
+    if(paused()){release();mouseOut()}
+    resetInput();invalidate();
   }).observe(hero,{attributeFilter:['class']});
   canvas.addEventListener('webglcontextlost',event=>event.preventDefault());
   canvas.addEventListener('webglcontextrestored',()=>{draw=gpu(gl);measure()});
   measure();
-  if(dialog.querySelector('#metal'))inspect();
+  if(dialog.querySelector("#metal"))inspect();
 })();
