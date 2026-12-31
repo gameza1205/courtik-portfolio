@@ -167,6 +167,18 @@
   const sections=[...document.querySelectorAll('.work,#plan,#contact,footer')];
   let narrow=false,scene,fullHeight;
   let phase=0,focusHeight=0;
+  const hubs=[...document.querySelectorAll('.coupler')];
+  let feed=0,effort=0,source=0,runStart=0,runEnd=0;
+  const driveOff=matchMedia('(prefers-reduced-motion: reduce)');
+  document.addEventListener('wheel-drive',({detail})=>{
+    if(!Number.isFinite(detail.links))return;
+    feed=detail.links;
+    effort=paused()||driveOff.matches ? 0 : detail.load;
+    source=detail.source;
+    if(!effort&&paused())return;
+    activeUntil=performance.now()+800;
+    request();
+  });
   const bounds=el=>{
     const b=el.getBoundingClientRect();
     return {x:b.left, y:b.top+scrollY, w:b.width,h:b.height};
@@ -179,9 +191,13 @@
     const large=narrow?min(88,W*.18):min(153,W*.098);
     const key=(x,y,size)=>keys.push([x,y,size]);
     const lead=(x,y,r)=>key(scene.x+x*scene.w,scene.y+y*scene.h,base*r);
-    const projects=sections.slice(0,-3).map(bounds);
+    const project=bounds(sections[0]);
     const [plan,contact,footer]=sections.slice(-3).map(bounds);
     const at=(box,x,y,r=1)=>key(x*W,box.y+y*box.h,large*r);
+    const [upper,lower]=hubs.map(bounds);
+    const hub=(box,r)=>key(box.x+box.w/2,box.y+box.h/2,large*r);
+    runStart=upper.y+upper.h*.5;
+    runEnd=lower.y+lower.h*.5;
 
     if(narrow){
       key(W*.74,-130,base*.86);
@@ -193,19 +209,15 @@
       const tech=bounds(document.querySelector('.tech'));
       at(tech,.16,.51,.75);
       at(tech,.61,1.06,.86);
-      at(projects[0],.874,-.105,.99);
-      // Skirt the outside edges of the opaque project images.
-      for(const [i,box] of projects.entries()){
-        const picture=bounds(sections[i].querySelector('.visual'));
-        const side=i%2===1?.06:.94;
-        at(picture,side,.05,.93);
-        at(picture,i%2===1?.044:.956,.62,.94);
-        at(picture,side,1);
-        at(box,i%2===1?.21:.79,.683,1.05);
-        at(box,i%2===1?.753:.247,.907,1.05);
-      }
-      at(plan,projects.length%2?.09:.91,.015);at(plan,.228,.206);at(plan,.811,.428);
-      at(plan,.894,.611);at(plan,.301,.837);at(plan,.132,.985);
+      at(project,.874,-.105,.99);
+      const artwork=bounds(sections[0].querySelector('.visual'));
+      at(artwork,.948,.04,.90);at(artwork,.954,.56,.88);
+      hub(upper,.86);
+      at(project,.93,.675,.96);at(project,.82,.955,1);
+      at(plan,.52,.008,1);at(plan,.192,.094,.94);
+      hub(lower,.86);
+      at(plan,.294,.437,.93);at(plan,.864,.61,1.05);
+      at(plan,.301,.837);at(plan,.132,.985);
       at(contact,.39,.255);at(contact,.85,.514);at(contact,.91,.808);
       at(footer,.689,.45,.95);at(footer,.553,2.4,.85);
     }else{
@@ -216,21 +228,13 @@
       lead(.928,.823,1.16);lead(.957,1.012,1.12);
       const tech=bounds(document.querySelector('.tech'));
       at(tech,.918,.972,.86);
-      at(projects[0],.789,-.15,.88);
-      // Bend along the text side of each project, alternating left and right.
-      projects.forEach((box,i)=>{
-        if(i===0){
-          at(box,.843,.113,.98);at(box,.946,.418,1.02);at(box,.837,.756,1.06);
-        }else if(i%2){
-          at(box,.484,.002,1.09);at(box,.149,.246,1.02);at(box,.055,.5,.96);
-          at(box,.179,.78,1);
-        }else{
-          at(box,.549,.012,1.07);at(box,.851,.242,1.08);at(box,.943,.536,1.06);
-          at(box,.825,.835,1);
-        }
-      });
-      at(plan,projects.length%2 ? .51 : .306,.045,.94);at(plan,.177,.245,.96);
-      at(plan,.056,.525,1.03);at(plan,.199,.809,1.06);
+      at(project,.789,-.15,.88);
+      at(project,.843,.113,.98);at(project,.946,.418,1.02);
+      hub(upper,.91);
+      at(project,.77,.94,1.01);
+      at(plan,.54,.035,.97);at(plan,.26,.18,.98);
+      hub(lower,.91);
+      at(plan,.09,.636,1.02);at(plan,.199,.809,1.06);
       at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);
       at(footer,.683,.465,.96);at(footer,.535,2.72,.92);
     }
@@ -329,7 +333,7 @@
     buildSpine();
     resetInput();
     bodies.length=pool.length=links.length-1;
-    setGuide(follow(lastScroll),true);
+    setGuide(follow(lastScroll)+feed,true);
     const length=Math.ceil(fullHeight/H);
     while(tiles.length>length)tiles.pop().ctx.canvas.remove();
     for(let i=0;i<length;i++){
@@ -382,7 +386,7 @@
       const b=links[n],c=links[n+1],a=links[n-1]||b,d=links[n+2]||c;
       const x=w0*a.x+w1*b.x+w2*c.x+w3*d.x;
       const y=w0*a.y+w1*b.y+w2*c.y+w3*d.y;
-      const id=n-whole,slot=(id+count)%count;
+      const id=n-whole,slot=((id%count)+count)%count;
       const body=pool[slot]??={p:[0,0,0],v:[0,0,0],last:[0,0,0]};
       bodies[n]=body;
       const size=mix(b.size,c.size,u);
@@ -443,19 +447,21 @@
     const from=scroll-travel;
     // Snap for navigation jumps, not for individual wheel ticks or swipes.
     if(abs(travel)>max(450,innerHeight*.72)){
-      setGuide(follow(scroll),true);
+      setGuide(follow(scroll)+feed,true);
       speed=travel=0;rippleTime=-2;
     }
     const start=travel ? from : scroll;
     travel=0;
     for(let sub=1;sub<=steps;sub++){
-      const page=mix(start,scroll,sub/steps),goal=follow(page);
+      const page=mix(start,scroll,sub/steps),goal=follow(page)+feed;
       // A damped drive in link units filters wheel steps, but never lets a
       // fast swipe leave the red leading link more than a short span behind.
       const error=goal-phase,limit=narrow?2.25:1.55;
       const acceleration=1024*error-42*speed;
       speed+=h*acceleration;
-      const next=max(0,min(links.length-1,goal+max(-limit,min(limit,phase+speed*h-goal))));
+      // The path is finite, but its pool of numbered links can run both ways
+      // for arbitrarily many complete turns without wrapping the velocity.
+      const next=goal+max(-limit,min(limit,phase+speed*h-goal));
       if(abs(error)<.0001&&abs(speed)<.002){
         if(phase!==goal)setGuide(goal);
         speed=0;
@@ -468,14 +474,15 @@
         rippleTime=clock;rippleId=0;
       }
       const radial=speed*speed;
+      const leader=-5*Math.round(feed/5);
       for(let n=0;n<bodies.length;n++){
         const link=bodies[n],{p,v,last,size,id,x,y,tx,ty,turn,weight}=link;
         const left=bodies[n-1]||link,right=bodies[n+1]||link;
         const held=drag?.link===link;
         const grip=drag?Math.exp(-((id-drag.link.id)**2)/11):0;
-        const distance=abs(id);
+        const distance=abs(id-leader);
         const load=1-smooth(5,24,distance);
-        const kick=pull*Math.exp(-.14*id*id);
+        const kick=pull*Math.exp(-.14*distance*distance);
         const bend=-.48*Math.tanh(radial*turn/68)*load;
         // A little slack hangs below each bend. The free spans sway slowly
         // at rest. The outside of a turn carries the load as speed rises.
@@ -583,16 +590,22 @@
       const heroWeight=smooth(scene.y-.05*scene.h,scene.y+.24*scene.h,y)*
         (1-smooth(scene.y+.78*scene.h,scene.y+scene.h*1.04,y));
       const twist=.74+(id&1)*PI*.5+.14*sin(.48*id-t*.68)+.58*Math.tanh(roll/.58);
-      const focus=abs(id)<2 ? (id===0 ? .38 : .105) : 0;
+      const local=id+5*Math.round(feed/5);
+      const focus=abs(local)<2 ? (local===0 ? .38 : .105) : 0;
+      // The load is visible on the working span, subdued behind live text.
+      const reach=(y-runStart)/max(1,runEnd-runStart);
+      const fraction=source===0 ? reach : 1-reach;
+      const tension=effort*smooth(-.23,.02,reach)*(1-smooth(.97,1.23,reach))*
+        (1-.32*max(0,min(1,fraction)));
       // A turning link catches the key light. The reflection travels out
       // from the point of contact at the speed of the torsional wave.
       const age=t-rippleTime;
       const glint=(1-smooth(.22,.96,age))*(1-smooth(.12,2.1,abs(abs(id-rippleId)-age*21)));
       const shine=min(1,flash+.21*abs(sin(t*1.04-id*.24))+.85*glint);
       const base=mix(min(.98,.44+focus+.22*shine),(narrow ? .24 : .30)+focus*.25,cover);
-      const opacity=mix(base,max(base,.98-recess),heroWeight);
+      const opacity=min(.99,mix(base,max(base,.98-recess),heroWeight)+tension*mix(.44,.115,cover));
       // The softbox reflection changes with depth and the swing of the metal.
-      const light=.155*sin(t*1.12-.38*id)+.26*roll+.32*p[2]/size;
+      const light=.155*sin(t*1.12-.38*id)+.26*roll+.32*p[2]/size+.36*tension;
       const tilt=.095*sin(.82*t+.27*id)+.24*glint+.12*Math.tanh(node.spin*.26);
       place(count++,p[0],y-tile.top,p[2],size,heading,elevation,twist,id%5===0?1:0,
         mix(opacity,1,max(grip,hover===node ? .65 : 0)),p[0],y-tile.top,1250,light,tilt);

@@ -238,3 +238,6 @@ legend span{font-size:.9rem;font-weight:400;color:#b8b8b8;margin-left:auto}
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+#finish-time{font-size:1rem;margin-top:16px;font-weight:700;color:var(--paper)}
+#schedule + [hidden] + #summary{padding-top:6px;color:#c0c0c0}

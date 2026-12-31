@@ -8,8 +8,8 @@
   <meta name="description" content="Интерактивный лендинг барбершопа из портфолио Courtik. Выберите услугу, мастера и время для пробной записи.">
   <link rel="icon" href="art/icon.svg">
   <link rel="preload" href="oswald.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="boroda.css?v=club2">
-  <script src="boroda.js?v=club2" defer></script>
+  <link rel="stylesheet" href="boroda.css?v=booking3">
+  <script src="boroda.js?v=booking3" defer></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -172,6 +172,7 @@
       <div id="schedule" hidden>
         <fieldset><legend>Дата <span id="month"></span></legend><div class="options days"></div></fieldset>
         <fieldset><legend>Время <span>Казань</span></legend><div class="options times"></div></fieldset>
+        <p id="finish-time" aria-live="polite"></p>
       </div>
       <div id="review" hidden>
         <dl><div><dt>Услуга</dt><dd id="what"></dd></div><div><dt>Мастер</dt><dd id="who"></dd></div><div><dt>Когда</dt><dd id="when"></dd></div><div><dt>Стоимость</dt><dd id="price"></dd></div></dl>

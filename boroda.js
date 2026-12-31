@@ -40,14 +40,25 @@
     label.append(radio,span);
     return label;
   }
+  const minutes=t=>Number(t.split(':')[0])*60+Number(t.split(':')[1]);
+  const clock=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  const duration=()=>Number.parseInt(services[draft.service].duration,10);
+  const endTime=()=>clock(minutes(draft.time)+duration());
+  function interval(){
+    $('#finish-time').textContent='Визит с '+draft.time+' до '+endTime()+' · '+duration()+' мин';
+  }
   function times(){
     const offset=(draft.day/dayMs+draft.master)%3;
-    const slots=[600,690,795,900,1005,1110].map(minute=>{
-      const t=minute+15*offset;
-      return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+    // Sample gaps between appointments. Never suggest a visit after closing.
+    const windows=[[600,720],[750,870],[915,1035],[1050,1185],[1200,1260]];
+    const slots=[];
+    windows.forEach(([start,end],i)=>{
+      const first=start+(offset+i)%3*15;
+      for(let t=first;t+duration()<=end;t+=duration()+15)slots.push(clock(t));
     });
-    if(!slots.includes(draft.time)) draft.time=slots[0];
+    if(!slots.includes(draft.time))draft.time=slots[0];
     $('.times').replaceChildren(...slots.map(t=>option('time',t,t)));
+    interval();
   }
   function schedule(){
     const start=localDay();
@@ -59,7 +70,7 @@
   }
   $('#schedule').addEventListener('change',({target})=>{
     if(target.name==='day'){ draft.day=Number(target.value); times(); }
-    else draft.time=target.value;
+    else {draft.time=target.value;interval()}
   });
 
   // One history entry for each screen. Closing the dialog returns to its opener.
@@ -143,7 +154,7 @@
       $('#what').textContent=svc.title+' · '+svc.duration;
       $('#price').textContent=svc.price;
       $('#who').textContent=master.title;
-      $('#when').textContent=dateText(draft.day)+' в '+draft.time;
+      $('#when').textContent=dateText(draft.day)+' с '+draft.time+' до '+endTime();
     }
     $('#summary').textContent=screen.fromMaster?'Мастер · '+master.title:step===2||step===3?
       [svc.title,svc.duration,svc.price,step===3?master.title:null].filter(Boolean).join(' · '):'';

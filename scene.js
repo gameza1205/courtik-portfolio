@@ -6,7 +6,7 @@
   const clamp = (x, a, b) => min(b,max(a,x));
   const hero = $('.hero'), pause = $('.pause');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let stopped = reduced.matches, popup = null, speed = 1, shape = 0;
+  let stopped = reduced.matches, popup = null, speed = 1, shape = 0, finish = 0;
   let time = 0, knotTime = .3, last = 0, pending = 0;
   const add = (a,b)=>a.map((x,i)=>x+b[i]);
   const sub = (a,b)=>a.map((x,i)=>x-b[i]);
@@ -56,6 +56,7 @@
     s.resize();
     return s;
   }
+  const smallScreen=matchMedia('(max-width:750px)');
   const pointer=[0,0],target=[0,0];
   const back=surface($('#back')), front=surface($('#front'));
   const mini=surface($('#mini-orbit'),2), outro=surface($('#outro'));
@@ -90,7 +91,7 @@
   const sparks=Array.from({length:220},()=>[random(),random(),random(),random(),random()]);
   function flecks(s,foreground,t,small=false){
     const {w,h,ctx:g}=s;
-    const narrow=w<752;
+    const narrow=smallScreen.matches;
     const n=small?80:(narrow?120:220);
     g.strokeStyle='#ff2725';g.lineCap='round';
     g.beginPath();
@@ -138,7 +139,7 @@
     [[-.12,.4],[.29,.17],[.78,-.22],[1.1,.78]],
     [[.42,1.35],[.83,.56],[.88,.97],[1.18,-.21]]].map(pathTable);
   function ribbon(s,t,mode){
-    const {ctx:g,w,h}=s, narrow=w<752;
+    const {ctx:g,w,h}=s, narrow=smallScreen.matches;
     const points=(narrow?mobileTracks:tracks)[mode];
     const main=mode===0||mode===3;
     const count=main?24:(mode===1?10:4);
@@ -234,8 +235,10 @@
       const ps=ring.edge.map(pt=>project(rot(pt),center,scale,7.2));
       const k=clamp(.65+.25*z,.1,1),hot=ring.i%52<11;
       const lit=Math.round(247*k);
-      const tone=hot?'rgb('+lit+','+(lit*.95)+','+(lit*.96)+')':'rgb('+lit+','+(lit*.14)+','+(lit*.13)+')';
-      polygon(g,ps,hot?'#131314':'#200306',tone,thumb?1.18:1.48);
+      const style=thumb?0:finish;
+      const tone=style===1?'rgb('+lit+','+lit+','+Math.min(255,lit*1.08)+')':
+        style===2&&!hot?'rgb('+lit*.32+','+lit*.58+','+lit+')':hot?'rgb('+lit+','+(lit*.95)+','+(lit*.96)+')':'rgb('+lit+','+(lit*.14)+','+(lit*.13)+')';
+      polygon(g,ps,hot?'#131314':style===1?'#131318':style===2?'#030a22':'#200306',tone,thumb?1.18:1.48);
     }
     s.dirty=false;
   }
@@ -294,6 +297,18 @@
   changePause(stopped);
   document.addEventListener('openSculpture',()=>{
     const s=surface($('#sculpture'),2);draggable(s);
+    finish=0;
+    const colors=[...document.querySelectorAll('.palette button')];
+    colors.forEach((b,i)=>b.onclick=()=>{
+      finish=i;
+      colors.forEach(a=>a.setAttribute('aria-pressed',String(b===a)));
+      s.dirty=true;request();
+    });
+    s.el.addEventListener('keydown',e=>{
+      const shift={ArrowLeft:[0,-.17],ArrowRight:[0,.17],ArrowUp:[-.17,0],ArrowDown:[.17,0]}[e.key];
+      if(!shift)return;
+      e.preventDefault();s.angles[0]+=shift[0];s.angles[1]+=shift[1];s.dirty=true;request();
+    });
     popup=s;speed=stopped?0:1;shape=0;knotTime=.3;
     const control=$('#speed');
     control.value=String(speed);
