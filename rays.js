@@ -479,7 +479,7 @@ function mount(){
     function sync(){
       const next=gallery.dataset.scene||'barber';
       const was=visible;
-      visible=near&&!modal.open&&!document.hidden&&stage.style.opacity!=='0'&&stage.style.visibility!=='hidden';
+      visible=!document.documentElement.classList.contains("flinging")&&near&&!modal.open&&!document.hidden&&stage.style.opacity!=='0'&&stage.style.visibility!=='hidden';
       if(next!==scene){
         scene=next;
         const [beamColor,motes]=palette[scene];
@@ -532,8 +532,17 @@ function mount(){
     };
 
 }
+let inRange=false;
+function activate(){
+ if(!inRange||document.documentElement.classList.contains('flinging'))return;
+ loader.disconnect();
+ document.removeEventListener('courtik-settled',activate);
+ dispose=mount();
+}
+document.addEventListener('courtik-settled',activate);
 const loader=new IntersectionObserver(entries=>{
- if(entries.some(entry=>entry.isIntersecting)){loader.disconnect();dispose=mount()}
+ inRange=entries[entries.length-1].isIntersecting;
+ activate();
 },{rootMargin:'180px'});
 loader.observe(stage);
 })();

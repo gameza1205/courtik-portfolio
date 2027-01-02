@@ -166,7 +166,7 @@
   }
   function frame(now){
     pending=0;
-    if(document.hidden)return;
+    if(document.hidden||document.documentElement.classList.contains("flinging"))return;
     const modal=document.querySelector('dialog[open]');
     const live=!modal&&(visible(back)||mini.show||outro.show);
     if(now-last<30&&!stopped&&(live||popup)){request();return}
@@ -210,6 +210,7 @@
     refresh();
   }
   pause.addEventListener('click',()=>changePause(!stopped));
+  document.addEventListener('courtik-settled',refresh);
   document.addEventListener('courtik-camera',request);
   document.addEventListener('visibilitychange',request);
   reduced.addEventListener('change',()=>changePause(reduced.matches));

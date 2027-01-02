@@ -853,7 +853,7 @@ const LineSpiral = ({
     const sync = () => {
       const cam=window.courtikView;
       const before=visible;
-      visible=!!cam?.spiral && !document.hidden && !dialog.open && !hero.classList.contains('paused') && !media.matches;
+      visible=!document.documentElement.classList.contains("flinging") && !!cam?.spiral && !document.hidden && !dialog.open && !hero.classList.contains('paused') && !media.matches;
       if(!visible){
         cancelAnimationFrame(raf);raf=last=0;
         if(!retire&&state.targets)retire=setTimeout(()=>{

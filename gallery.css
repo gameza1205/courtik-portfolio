@@ -122,3 +122,20 @@
 @media(max-height:460px){
   .project-waves .particle-rays{top:49px;height:calc(56% - 49px)}
 }
+
+/* Keep the current frame while the browser is rapidly scrolling. */
+.flinging .mast.scrolled{-webkit-backdrop-filter:none;backdrop-filter:none}
+.flinging #projects :is(.spread,.moon,.wheel-story>*,.project-waves,.showcase,.deck){
+ transition:none!important;filter:none!important;mix-blend-mode:normal!important
+}
+.flinging #projects .moon *{animation-play-state:paused!important}
+#chain canvas{opacity:var(--chain-alpha,1)}
+.flinging .sculpture canvas{visibility:hidden!important}
+.flinging .sculpture.ready img{display:block}
+@media(pointer:coarse){
+ .cinema .spread[aria-hidden=true]{filter:none}
+ .cinema .showcase.changing .spread{mix-blend-mode:normal}
+ .cinema .showcase.changing .spread .cover{transition:filter .38s}
+ .cinema .showcase.changing .spread.leaving .cover{filter:blur(7px)}
+ .mast.scrolled{-webkit-backdrop-filter:none;backdrop-filter:none}
+}

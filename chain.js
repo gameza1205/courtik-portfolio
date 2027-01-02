@@ -736,7 +736,7 @@
   }
   function animate(now){
     scheduled=0;
-    if(document.hidden||dialog.open||!W||!H)return;
+    if(document.hidden||dialog.open||!W||!H||document.documentElement.classList.contains('flinging'))return;
     const stop=paused();
     const y=scrollPosition();
     if((y+innerHeight<runStart&&!drag)||document.documentElement.classList.contains('quiet')){
@@ -747,8 +747,8 @@
     if(y!==lastScroll||drag)activeUntil=now+1250;
     // During scrolling and settling, match the browser's animation cadence.
     const active=now<activeUntil||!!hover;
-    if(!stop&&!dirty&&y===lastScroll&&now-previous<(active ? 14 : 31)){request();return}
-    const elapsed=min(.083,max(0,(now-previous)*.001));
+    if(!stop&&!dirty&&(y===lastScroll||!gl)&&now-previous<(gl?(active ? 20 : 37):55)){request();return}
+    const elapsed=min(.042,max(0,(now-previous)*.001));
     previous=now;
     if(!stop){
       const blend=1-Math.exp(-elapsed*3.1);
@@ -758,6 +758,10 @@
     }else lastScroll=y;
     const margin=active?135:36;
     if(!draw)bootRenderer();
+    if(!gl&&tileWidth*tileHeight>300000){
+      const ratio=sqrt(300000/(W*H));
+      tileWidth=Math.round(W*ratio);tileHeight=Math.round(H*ratio);
+    }
     fitPool(y,margin);
     for(const tile of tiles){
       if(tile.ctx.canvas.hidden||tile.top>y+innerHeight+margin||tile.top+H<y-margin)continue;
@@ -768,9 +772,10 @@
       }
     }
     dirty=false;
-    if(!stop)request();
+    if(!stop&&(gl||active))request();
   }
   const invalidate=()=>{dirty=true;request()};
+  document.addEventListener('courtik-settled',invalidate);
   const observer=new ResizeObserver(measure);
   observer.observe(stage);observer.observe(track);
   sections.forEach(el=>observer.observe(el));

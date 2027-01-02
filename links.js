@@ -178,15 +178,16 @@ async function start(){
     if(!frame&&active&&!modal.open&&!document.hidden)frame=requestAnimationFrame(render);
   }
   function resize(){
+    if(document.documentElement.classList.contains("flinging"))return;
     const w=canvas.clientWidth;
-    const s=Math.floor(min(gl?(innerWidth<800?840:1240):850,w*min(1.65,Math.max(1,devicePixelRatio))));
+    const s=Math.floor(min(gl?(innerWidth<800?840:1240):610,w*min(1.65,Math.max(1,devicePixelRatio))));
     if(s&&canvas.width!==s){canvas.width=canvas.height=s;invalidate()}
   }
   function render(now){
     frame=0;
-    if(!active||modal.open||document.hidden)return;
+    if(!active||modal.open||document.hidden||document.documentElement.classList.contains('flinging'))return;
     const moving=view.split>0||(enter&&now-introAt<1100)||grab||abs(vx)+abs(vy)>.03||abs(spin.roll-view.roll)+abs(spin.yaw-view.yaw)+abs(spin.pitch-view.pitch)>.002;
-    const interval=gl?(moving?10:29):moving?19:45;
+    const interval=gl?(moving?10:29):moving?33:60;
     if(!dirty&&now-stamp<interval){request();return}
     const dt=min(.055,max(0,(now-stamp)*.001));stamp=now;
     if(!paused){
@@ -270,7 +271,7 @@ async function start(){
   let retire=0;
   function camera(){
     view=window.courtikView;
-    if(!view)return;
+    if(!view||document.documentElement.classList.contains('flinging'))return;
     const wake=!active&&view.active;
     active=view.active;
     if(!active&&!retire&&canvas.width>1)retire=setTimeout(()=>{
@@ -283,6 +284,7 @@ async function start(){
       invalidate();
     }else if(active)request();
   }
+  document.addEventListener('courtik-settled',()=>{camera();if(active){resize();invalidate()}});
   document.addEventListener('courtik-camera',camera);
   camera();
   new ResizeObserver(resize).observe(stage);resize();

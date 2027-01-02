@@ -1,3 +1,24 @@
+// Skip transient scenes during a fling. Scroll itself stays native.
+(()=>{
+ const root=document.documentElement;
+ let y=scrollY,last=performance.now(),timer=0;
+ function settle(){
+   timer=0;
+   root.classList.remove('flinging');
+   document.dispatchEvent(new Event('courtik-settled'));
+ }
+ addEventListener('scroll',()=>{
+   const now=performance.now(),dy=Math.abs(scrollY-y),dt=Math.max(8,now-last);
+   y=scrollY;last=now;
+   if(dy<1)return;
+   if(dy>innerHeight*.19 || dy/dt>1.55 || (timer && dy/dt>.48)){
+     if(!timer){root.classList.add('flinging');document.dispatchEvent(new Event('courtik-fling'))}
+     clearTimeout(timer);
+     timer=setTimeout(settle,125);
+   }
+ },{passive:true});
+ addEventListener('pageshow',()=>{y=scrollY;if(timer){clearTimeout(timer);settle()}});
+})();
 // One native scroll position drives both reels, all text and the 3D camera.
 // Wheel and touch events stay with the browser, including momentum and back.
 function createCourtikMotion(actions){
@@ -76,7 +97,7 @@ function createCourtikMotion(actions){
     bioBottom=top($('.stack'));
     paint();
   }
-  function reflow(){if(!layoutTask)layoutTask=requestAnimationFrame(measure)}
+  function reflow(){if(root.classList.contains('flinging'))return;if(!layoutTask)layoutTask=requestAnimationFrame(measure)}
   function at(r,y){
     if(!r.run)return r===projects?actions.currentProject():actions.currentStep();
     return max(0,min(r.count-1,(y-r.start-r.pad)/r.unit));
@@ -121,7 +142,7 @@ function createCourtikMotion(actions){
     if(destinationPhase===undefined || !enabled)destinationPhase=y>=cut?2:0;
     else if(y>=cut+.018*h)destinationPhase=2;
     else if(y<=cut-.018*h)destinationPhase=0;
-    if(!enabled || phase===undefined || y>entry+.52*h || y<entry-1.15*h){
+    if(root.classList.contains("flinging") || !enabled || phase===undefined || y>entry+.52*h || y<entry-1.15*h){
       phase=destinationPhase;
     }else if(phase!==destinationPhase){
       const increment=min(42,now-lastFrame)/515;
@@ -138,12 +159,13 @@ function createCourtikMotion(actions){
     const y=max(0,scrollY),p=at(projects,y),u=at(plan,y);
     const a=projects.start,b=projects.end,c=plan.start;
     const entry=a-projects.extra;
+    const fast=root.classList.contains('flinging');
     const transition=focusPhase(y,entry);
     const homeAlpha=1-smooth(.34,1.81,transition);
     // Give the fracture a 220ms head start, then overlap the two layers.
     const workIn=smooth(.43,1.77,transition);
     const radius=wide?21:14;
-    const crossing=enabled&&transition>0&&transition<2;
+    const crossing=!fast&&enabled&&transition>0&&transition<2;
     // The background loses focus before the project becomes readable.
     // Avoid filtering the large, transformed mesh outside the viewport.
     focusLayer(showcase,crossing&&workIn>0?radius*(1-smooth(.58,1.86,transition)):0);
@@ -154,8 +176,8 @@ function createCourtikMotion(actions){
     const locked=enabled&&(workIn<.5||exit>.12);
     showcase.classList.toggle('departing',exit>0);
     set(showcase,'transform',exit>0&&exit<.5?'translate3d(0,'+fmt(y-b)+'px,0)':'');
-    if(exit>0)showcase.style.setProperty('--atmosphere',String(fmt(1-smooth(0,.235,exit))));
-    else showcase.style.removeProperty('--atmosphere');
+    if(exit>0&&exit<.50)showcase.style.setProperty('--atmosphere',String(fmt(1-smooth(0,.235,exit))));
+    else if(showcase.style.getPropertyValue('--atmosphere'))showcase.style.removeProperty('--atmosphere');
     // The pre-positioned reel also covers the hero buttons before entry.
     if(projects.pin.inert!==locked)projects.pin.inert=locked;
     set(projects.pin,"pointerEvents",locked?"none":"");
@@ -182,7 +204,7 @@ function createCourtikMotion(actions){
     // Pivot around the actual right edge. Negative yaw sends the left edge away.
     const lens=max(500,cardWidth*1.52);
     move(deck,retreat>0&&cardAlpha?'perspective('+fmt(lens)+'px) rotateY('+fmt(-78*retreat)+'deg)':'',1);
-    focusLayer(deck,cardAlpha?2.2*smooth(.33,.49,exit):0);
+    focusLayer(deck,!fast&&cardAlpha?2.2*smooth(.33,.49,exit):0);
     const cut=smooth(0,.47,day),split=1-stepIn-cut;
     const details=smooth(.80,1,exit);
     const controls=smooth(.855,1,exit);
@@ -238,7 +260,8 @@ function createCourtikMotion(actions){
     set(strands,'opacity',String(fmt((1-pre)*homeAlpha*(camera.hasSpiral?0:1)+stepIn*(1-day)*.67)));
     set(strands,'transform','translate3d(0,'+fmt(-min(16,y/h*13))+'%,0) rotate('+fmt((pre-stepIn)*13)+'deg) scale('+fmt(1+pre*.33)+')');
     set(iris,'opacity',String(fmt(smooth(.256,.717,day))));
-    set(chain,'opacity',String(fmt(smooth(.651,.987,day))));
+    const chainAlpha=String(fmt(smooth(.651,.987,day)));
+    if(chain.style.getPropertyValue('--chain-alpha')!==chainAlpha)chain.style.setProperty('--chain-alpha',chainAlpha);
     if(y>growStart-h*.15&&y<dayTop+h*1.8){
       raised($('#services .section-title'),smooth(.59,.91,day),50);
       serviceItems.forEach((el,i)=>{
@@ -260,6 +283,7 @@ function createCourtikMotion(actions){
     }
   }
   function queue(){if(!task)task=requestAnimationFrame(paint)}
+  document.addEventListener('courtik-settled',reflow);
   const ro=new ResizeObserver(reflow);
   [frame,projects.pin,preview,plan.pin,holder,rotor,services,about,contact,probe].forEach(el=>ro.observe(el));
   addEventListener('scroll',queue,{passive:true});

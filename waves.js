@@ -348,7 +348,7 @@ void main() {
       gl_FragCoord.xy + vec2(u_seed * 17.0, u_seed * 31.0)) - 0.5) * u_grain;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
-  let gl;
+  let gl,unavailable=false;
   const context=()=>canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
   let current='',clock=0,raf=0,last=0,near=false,program,timeUniform,colorUniform;
   const dialog=document.querySelector('#modal');
@@ -391,9 +391,9 @@ void main() {
   }
   function sync(){
     const scene=page.dataset.scene||'barber';
-    const visible=near&&!document.hidden&&!dialog.open&&stage.style.opacity!=='0';
-    if(visible&&!gl){
-      gl=context();ready=init();canvas.hidden=!ready;
+    const visible=!document.documentElement.classList.contains("flinging")&&near&&!document.hidden&&!dialog.open&&stage.style.opacity!=='0';
+    if(visible&&!gl&&!unavailable){
+      gl=context();unavailable=!gl;ready=init();canvas.hidden=!ready;
       if(ready)current='';
     }
     if(!gl)return;

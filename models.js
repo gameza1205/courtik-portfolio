@@ -5,13 +5,18 @@ let gl,initialized=false,run=null;
 const onscreen=new Set();
 const visibility=new IntersectionObserver(entries=>{
  for(const e of entries)e.isIntersecting?onscreen.add(e.target):onscreen.delete(e.target);
+ activate()
+},{rootMargin:'160px'})
+function activate(){
+ if(document.documentElement.classList.contains('flinging'))return
  if(onscreen.size&&!initialized){
   initialized=true;
   gl=surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
   if(gl)start();else fallback();
  }
  run?.()
-},{rootMargin:'160px'})
+}
+document.addEventListener('courtik-settled',activate)
 nodes.forEach(el=>visibility.observe(el))
 function fallback(){
   for (const el of nodes.filter(el=>el.matches('.plane'))) {
@@ -185,8 +190,9 @@ function start(){
  let raf=0
  const modal=document.querySelector('#modal')
  run=()=>{
-   if(!raf&&onscreen.size&&!modal.open&&!document.hidden)raf=requestAnimationFrame(draw)
+   if(!raf&&!document.documentElement.classList.contains("flinging")&&onscreen.size&&!modal.open&&!document.hidden)raf=requestAnimationFrame(draw)
  }
+
  document.addEventListener('visibilitychange',run)
  modal.addEventListener('close',run)
  new MutationObserver(run).observe(document.querySelector('.hero'),{attributeFilter:['class']})

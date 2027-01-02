@@ -99,7 +99,7 @@
     showProject(active);
   }
   function canFade(){
-    return shown>=0&&motion()&&tour?.nearProjects()&&!document.hidden;
+    return !document.documentElement.classList.contains('flinging')&&shown>=0&&motion()&&tour?.nearProjects()&&!document.hidden;
   }
   function blendPreviews(){
     if(active===shown||!canFade())return finishFocus();
@@ -119,6 +119,7 @@
     spreads.forEach(panel=>panel.classList.remove('leaving'));
     if(active!==shown)startFade();
   }
+  document.addEventListener('courtik-fling',finishFocus);
   function startFade(){
     if(!canFade())return finishFocus();
     // A quick scroll can change the destination without replaying the fade.
@@ -137,7 +138,7 @@
     const prev=active;
     active=n;
     if(write&&anchors.includes(location.hash))history.replaceState(null,'',anchors[n]);
-    if(prev>=0)drive.turn(0,dir*Math.min(mod(prev-n),mod(n-prev)));
+    if(prev>=0&&!document.documentElement.classList.contains("flinging"))drive.turn(0,dir*Math.min(mod(prev-n),mod(n-prev)));
     startFade();
   }
   reduced.addEventListener('change',()=>{if(reduced.matches)finishFocus()});
@@ -320,7 +321,7 @@
       b.classList.toggle('seen',i<n);
       steps[i].hidden=i!==n;
     });
-    if(!motion()||force)return;
+    if(!motion()||force||document.documentElement.classList.contains('flinging'))return;
     [...steps[n].children].forEach((el,i)=>{
       el.getAnimations().forEach(a=>a.cancel());
       el.animate([{opacity:0,transform:'translateY('+(d*26)+'px)',clipPath:d>0?'inset(0 0 70%)':'inset(70% 0 0)'},
