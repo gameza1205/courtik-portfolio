@@ -1,4 +1,4 @@
-import {geometry,config,matrix,createDust} from './link-form.js';
+import {geometry,config,matrix} from './link-form.js';
 
 // Both renderers use the same interlocked, twisted 3D surfaces. A chain of
 // small spheres approximates the other link for a secondary reflection ray.
@@ -161,10 +161,7 @@ async function start(){
   await studio.decode();
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:!matchMedia("(pointer:coarse)").matches,powerPreference:'low-power'});
   let draw=gl?gpu(gl,studio):await backup(canvas,studio);
-  const veil=document.createElement('canvas');
-  veil.style.cssText='width:160%;height:160%;inset:-30% auto auto -30%;display:none';
-  stage.appendChild(veil);
-  const dust=veil.getContext('2d'),scatter=createDust();
+
   const docks=[...document.querySelectorAll('.dock')];
   let view=window.courtikView;
   const spin={pitch:view?.pitch||0,yaw:view?.yaw||0,roll:view?.roll||0};
@@ -186,7 +183,7 @@ async function start(){
   function render(now){
     frame=0;
     if(!active||modal.open||document.hidden||document.documentElement.classList.contains('flinging'))return;
-    const moving=view.split>0||(enter&&now-introAt<1100)||grab||abs(vx)+abs(vy)>.03||abs(spin.roll-view.roll)+abs(spin.yaw-view.yaw)+abs(spin.pitch-view.pitch)>.002;
+    const moving=(enter&&now-introAt<1100)||grab||abs(vx)+abs(vy)>.03||abs(spin.roll-view.roll)+abs(spin.yaw-view.yaw)+abs(spin.pitch-view.pitch)>.002;
     const interval=gl?(moving?10:29):moving?33:60;
     if(!dirty&&now-stamp<interval){request();return}
     const dt=min(.055,max(0,(now-stamp)*.001));stamp=now;
@@ -213,15 +210,7 @@ async function start(){
       41*rad+.057*sin(a*.77)+.035*px+spin.roll+deltaScroll*.09-.57*take);
     const zoom=.263-min(.038,(abs(pitch)+abs(yaw))*.045+
       min(.021,(abs(spin.pitch)+abs(spin.yaw)+abs(spin.roll))*.025));
-    const f=view.split||0;
-    if(f<.57)draw(m,zoom,f);
-    canvas.style.visibility=f>=.57?'hidden':'';
-    if(f>0&&f<1&&dust){
-      const size=Math.round(min(innerWidth<800?880:1240,max(480,canvas.width*1.28)));
-      if(veil.width!==size)veil.width=veil.height=size;
-      veil.style.display='block';
-      scatter(dust,m,zoom,f);
-    }else veil.style.display='none';
+    draw(m,zoom,0);
     if(!draw.background)stage.classList.add('ready');
     dirty=false;
     if(!paused)request();
@@ -275,7 +264,7 @@ async function start(){
     const wake=!active&&view.active;
     active=view.active;
     if(!active&&!retire&&canvas.width>1)retire=setTimeout(()=>{
-      retire=0;if(!active){canvas.width=canvas.height=1;veil.width=veil.height=1;veil.style.display='none'}
+      retire=0;if(!active){canvas.width=canvas.height=1;}
     },700);
     if(wake){
       clearTimeout(retire);retire=0;resize();

@@ -170,13 +170,13 @@ function createCourtikMotion(actions){
     const fast=root.classList.contains('flinging');
     const transition=focusPhase(y,entry);
     const homeAlpha=1-smooth(.34,1.81,transition);
-    // Give the fracture a 220ms head start, then overlap the two layers.
-    const workIn=smooth(.43,1.77,transition);
-    const radius=wide?21:14;
+    // The camera closes in before the first cover resolves at the same point.
+    const workIn=smooth(.85,1.86,transition);
+    const radius=wide?10:7;
     const crossing=!fast&&enabled&&transition>0&&transition<2;
     // The background loses focus before the project becomes readable.
     // Avoid filtering the large, transformed mesh outside the viewport.
-    focusLayer(showcase,crossing&&workIn>0?radius*(1-smooth(.58,1.86,transition)):0);
+    focusLayer(showcase,crossing&&workIn>0?radius*(1-smooth(.94,1.82,transition)):0);
     // Cancel the sticky reel's release until its last card has receded.
     const exit=enabled?clamp((y-b)/max(1,c-b)):0;
     const retreat=smooth(.085,.49,exit);
@@ -200,7 +200,7 @@ function createCourtikMotion(actions){
     if(plan.run&&y>=c-h&&y<=plan.end+plan.height)actions.step(round(u));
     set(ticker,'transform','scaleX('+fmt((u+1)*.25)+')');
     set(hand,'transform','rotate('+(enabled?fmt(12+u*90+day*108):12)+'deg)');
-    if(!enabled){camera.spiral=false;set(spiral,"opacity","0");place(0,0,0,0,0,0,0);return}
+    if(!enabled){set(preview,"scale","");camera.spiral=false;set(spiral,"opacity","0");place(0,0,0,0,0,0,0);return}
     const lift=smooth(0,a*.59,y),pre=smooth(a*.105,a*.987,y);
     if(y<=a+.25*h){
       for(let i=0;i<headLines.length;i++){
@@ -209,6 +209,7 @@ function createCourtikMotion(actions){
       }
       move(bottom,'translateY('+fmt(lift*32)+'px)',1-smooth(.025,.25,y/a));
     }
+    set(preview,'scale',crossing?String(fmt(mix(.68,1,smooth(.78,1.94,transition)))):'');
     // Pivot around the actual right edge. Negative yaw sends the left edge away.
     const lens=max(500,cardWidth*1.52);
     move(deck,retreat>0&&cardAlpha?'perspective('+fmt(lens)+'px) rotateY('+fmt(-78*retreat)+'deg)':'',1);
@@ -231,7 +232,7 @@ function createCourtikMotion(actions){
     const backX=w*(wide?.703-.18*orbit:.63-.25*orbit);
     const backY=h*(.53+.085*sin(PI*2*orbit));
     const rest=[.64+.79*orbit,1.14-1.11*orbit,-1.23-1.62*orbit];
-    if(y<a){
+    if(y<a || (crossing && y<=b)){
       x=mix(origin.x,backX,pre)-w*(wide?.225:.16)*sweep;
       y0=mix(origin.y,backY,pre)-h*.04*sweep;
       d=mix(origin.size,depth,pre)*(1+.41*sweep);
@@ -256,8 +257,14 @@ function createCourtikMotion(actions){
         angles[0]+=glide*.63;angles[1]-=glide*.8;angles[2]+=glide*.94;
       }
     }
-    camera.split=y<=b?clamp(transition/1.91):0;
-    if(y<=b)alpha*=1-smooth(1.38,1.91,transition);
+    if(y<=b && transition>0){
+      const lock=smooth(0,.94,transition);
+      const zoom=smooth(.12,1.72,transition);
+      x=mix(x,w*.5,lock);
+      y0=mix(y0,projects.height*.5-projects.extra,lock);
+      d=mix(d,depth*2.35,zoom*zoom);
+      alpha*=1-smooth(.91,1.68,transition);
+    }
     const lines=y<=b?1-smooth(.02,1.13,transition):0;
     camera.spiral=lines>.001;
     camera.spiralX=(x-w*.5)/h;
