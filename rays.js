@@ -345,14 +345,14 @@ function mount(){
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         if (!w || !h) return;
-        const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1100000 / (w * h)));
+        const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt((innerWidth<800?300000:660000) / (w * h)));
         canvas.width = Math.max(1, Math.round(w * ratio));
         canvas.height = Math.max(1, Math.round(h * ratio));
         gl.viewport(0, 0, canvas.width, canvas.height);
         resizePending = false;
       }
       const s = settings;
-      const count = canvas.clientWidth<760 ? 9200 : s.particleCount;
+      const count = canvas.clientWidth<760 ? 5500 : s.particleCount;
       const aspect = canvas.width / canvas.height;
       const width = Math.max(0.01, s.spread) * Math.min(2.7, Math.max(0.46, aspect));
       const height = Math.max(0.01, s.length);
@@ -434,7 +434,10 @@ function mount(){
       raf = requestAnimationFrame(frame);
     };
 
+    let prevW=0,prevH=0;
     const resize = () => {
+      if(prevW===canvas.clientWidth&&Math.abs(prevH-canvas.clientHeight)<54&&canvas.width>1&&innerWidth<800)return;
+      prevW=canvas.clientWidth;prevH=canvas.clientHeight;
       resizePending = true;
       wake();
     };
@@ -472,7 +475,7 @@ function mount(){
     const restored=()=>{dispose?.();dispose=mount()};
     const observer=new ResizeObserver(resize);
     observer.observe(canvas);
-    let near=false,scene='';
+    let near=false,scene='',retire=0;
     function sync(){
       const next=gallery.dataset.scene||'barber';
       const was=visible;
@@ -486,7 +489,14 @@ function mount(){
         waveCount=0;
         pointer.strength=0;
       }
-      if(!visible){leave();cancelAnimationFrame(raf);raf=0;return}
+      if(!visible){
+        leave();cancelAnimationFrame(raf);raf=0;
+        if(!retire&&canvas.width>1)retire=setTimeout(()=>{
+          retire=0;canvas.width=canvas.height=1;resizePending=true;
+        },600);
+        return
+      }
+      if(retire){clearTimeout(retire);retire=0}
       if(!was||!raf)wake();
     }
     const intersection=new IntersectionObserver(([entry])=>{near=entry.isIntersecting;sync()});
@@ -510,7 +520,7 @@ function mount(){
     sync();
 
     return () => {
-      changes.disconnect();
+      clearTimeout(retire);changes.disconnect();
       events.abort();
       observer.disconnect();
       intersection.disconnect();
@@ -522,5 +532,8 @@ function mount(){
     };
 
 }
-dispose=mount();
+const loader=new IntersectionObserver(entries=>{
+ if(entries.some(entry=>entry.isIntersecting)){loader.disconnect();dispose=mount()}
+},{rootMargin:'180px'});
+loader.observe(stage);
 })();

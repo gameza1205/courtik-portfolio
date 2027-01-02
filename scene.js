@@ -36,8 +36,8 @@
     const s = {el,ctx,w:0,h:0,ratio:0,show:false,dirty:true};
     s.resize=()=>{
       const w=el.clientWidth, h=el.clientHeight;
-      if(!w||!h)return;
-      const ratio=min(window.devicePixelRatio||1,limit);
+      if(!w||!h||!s.show)return;
+      const ratio=min(window.devicePixelRatio||1,limit,Math.sqrt(820000/(w*h)));
       if(w===s.w&&h===s.h&&ratio===s.ratio)return;
       s.w=w;s.h=h;s.ratio=ratio;
       el.width=Math.round(w*ratio);el.height=Math.round(h*ratio);
@@ -48,6 +48,8 @@
     ro.observe(el);
     const io=new IntersectionObserver(entries=>{
       s.show=entries[entries.length-1].isIntersecting;
+      if(s.show)s.resize();
+      else if(el.width>1){el.width=el.height=1;s.ratio=0}
       s.dirty=true;request();
     },{rootMargin:'60px'});
     io.observe(el);
@@ -171,11 +173,11 @@
     const dt=min(.055,(now-last)*.001);last=now;
     let more=false;
     if(popup){
-      if(speed||popup.dirty){
+      if(popup.show&&(speed||popup.dirty)){
         knotTime+=speed*dt;
         renderKnot(popup,knotTime,shape,false);
       }
-      more=speed>0;
+      more=popup.show&&speed>0;
     }else if(!modal){
       if(!stopped){
         time+=dt;

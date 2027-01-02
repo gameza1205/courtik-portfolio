@@ -159,7 +159,7 @@ async function start(){
   const modal=document.querySelector('dialog'),studio=new Image();
   studio.src='art/studio.webp';
   await studio.decode();
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:!matchMedia("(pointer:coarse)").matches,powerPreference:'low-power'});
   let draw=gl?gpu(gl,studio):await backup(canvas,studio);
   const veil=document.createElement('canvas');
   veil.style.cssText='width:160%;height:160%;inset:-30% auto auto -30%;display:none';
@@ -179,7 +179,7 @@ async function start(){
   }
   function resize(){
     const w=canvas.clientWidth;
-    const s=Math.floor(min(gl?1420:916,w*min(2,Math.max(1.35,devicePixelRatio))));
+    const s=Math.floor(min(gl?(innerWidth<800?840:1240):850,w*min(1.65,Math.max(1,devicePixelRatio))));
     if(s&&canvas.width!==s){canvas.width=canvas.height=s;invalidate()}
   }
   function render(now){
@@ -216,7 +216,7 @@ async function start(){
     if(f<.57)draw(m,zoom,f);
     canvas.style.visibility=f>=.57?'hidden':'';
     if(f>0&&f<1&&dust){
-      const size=Math.round(min(1600,max(720,canvas.width*1.55)));
+      const size=Math.round(min(innerWidth<800?880:1240,max(480,canvas.width*1.28)));
       if(veil.width!==size)veil.width=veil.height=size;
       veil.style.display='block';
       scatter(dust,m,zoom,f);
@@ -267,12 +267,17 @@ async function start(){
     if(!paused&&active){deltaScroll=clamp(deltaScroll+(scrollY-prevY)*.003);request()}
     prevY=scrollY;
   },{passive:true});
+  let retire=0;
   function camera(){
     view=window.courtikView;
     if(!view)return;
     const wake=!active&&view.active;
     active=view.active;
+    if(!active&&!retire&&canvas.width>1)retire=setTimeout(()=>{
+      retire=0;if(!active){canvas.width=canvas.height=1;veil.width=veil.height=1;veil.style.display='none'}
+    },700);
     if(wake){
+      clearTimeout(retire);retire=0;resize();
       stamp=performance.now();
       spin.pitch=view.pitch;spin.roll=view.roll;spin.yaw=view.yaw;
       invalidate();

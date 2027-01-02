@@ -15,17 +15,20 @@ window.formaTour=function(root,modal){
  let at=0,yaw=0,tilt=-.045,moving=false,closed=false,frame=0,pins=[],drag=null,aspect=1,lens=.55,w=1,h=1;
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,2);
  camera.position.z=1;
- const gl=new T.WebGLRenderer({antialias:false,powerPreference:'low-power'});
- gl.setPixelRatio(min(devicePixelRatio,1.7));
+ const gl=new T.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
+ gl.setPixelRatio(min(devicePixelRatio,1.4));
  const canvas=gl.domElement;view.prepend(canvas);canvas.tabIndex=0;
  canvas.setAttribute('aria-label','Осмотр дома. Потяните мышью или используйте стрелки.');
- const cache=[],loader=new T.TextureLoader();
- function load(i){
-  if(!cache[i])cache[i]=loader.loadAsync(sources[i]).then(t=>{
-   if(closed){t.dispose();return null}
-   t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;gl.initTexture(t);return t
-  });
-  return cache[i]
+ const cache=new Map(),loader=new T.TextureLoader();
+ async function load(i){
+  if(cache.has(i))return cache.get(i);
+  const t=await loader.loadAsync(sources[i]);
+  if(closed){t.dispose();return null}
+  t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;
+  gl.initTexture(t);cache.set(i,t);return t
+ }
+ function keep(i){
+  for(const [key,t] of cache)if(key!==i){t.dispose();cache.delete(key)}
  }
  const uniforms={};
  for(const [k,value] of Object.entries({photo:null,nextPhoto:null,angles:new T.Vector2(),lens:new T.Vector2(),door:new T.Vector2(),stepIn:0,turn:0,blend:0,span}))uniforms[k]={value};
@@ -87,7 +90,9 @@ window.formaTour=function(root,modal){
  function resize(){
   if(closed||!view.clientWidth||!view.clientHeight)return;
   w=view.clientWidth;h=view.clientHeight;aspect=w/h;
-  lens=min(.64,1.3/aspect);gl.setSize(w,h,false);yaw=clamp(yaw,-limit(),limit());draw()
+  lens=min(.64,1.3/aspect);const ratio=min(devicePixelRatio,1.45,Math.sqrt(1000000/(w*h)));
+  if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))gl.setDrawingBufferSize(w,h,ratio);
+  yaw=clamp(yaw,-limit(),limit());draw()
  }
  const observer=new ResizeObserver(resize);observer.observe(view);resize();
  const buttons=names.map((name,i)=>{
@@ -132,12 +137,20 @@ window.formaTour=function(root,modal){
   moving=true;drag=null;buttons.forEach(b=>b.disabled=true);
   try{
    const path=route(at,to);
-   const photos=await Promise.all(path.map(e=>load(e[0])));
    if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.documentElement.classList.contains('quiet')){
-    for(let i=0;i<path.length&&!closed;i++)await move(path[i],photos[i])
+    for(const edge of path){
+     const t=await load(edge[0]);if(closed)return;
+     await move(edge,t);if(closed)return;
+     keep(at)
+    }
    }
-   const t=await load(to);if(!closed)arrive(to,t)
-  }catch(e){if(!closed){moving=false;buttons.forEach(b=>b.disabled=false);label.textContent='Не удалось загрузить панораму';console.warn(e)}}
+   const t=await load(to);if(!closed){arrive(to,t);keep(to)}
+  }catch(e){
+   if(!closed){
+    if(cache.has(at))arrive(at,cache.get(at));
+    moving=false;buttons.forEach(b=>b.disabled=false);label.textContent='Не удалось загрузить панораму';console.warn(e)
+   }
+  }
  }
  function look(dx,dy){
   if(moving)return;
@@ -153,7 +166,7 @@ window.formaTour=function(root,modal){
  get('.villa-reset').onclick=()=>go(at);
  modal.addEventListener('close',()=>{
   closed=true;observer.disconnect();cancelAnimationFrame(frame);
-  cache.forEach(p=>p.then(t=>t?.dispose()).catch(()=>{}));geometry.dispose();surface.dispose();gl.dispose();gl.forceContextLoss()
+  cache.forEach(t=>t.dispose());cache.clear();geometry.dispose();surface.dispose();gl.dispose();gl.forceContextLoss()
  },{once:true});
  label.textContent='Загружаем гостиную…';go(0);
  return {resize,go}

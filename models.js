@@ -1,9 +1,19 @@
 import * as T from './three.js'
 const nodes=[...document.querySelectorAll('.model')]
 const surface=document.createElement('canvas')
-const gl=surface.getContext('webgl2',{alpha:true,antialias:true})
-if(gl) start()
-else {
+let gl,initialized=false,run=null;
+const onscreen=new Set();
+const visibility=new IntersectionObserver(entries=>{
+ for(const e of entries)e.isIntersecting?onscreen.add(e.target):onscreen.delete(e.target);
+ if(onscreen.size&&!initialized){
+  initialized=true;
+  gl=surface.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
+  if(gl)start();else fallback();
+ }
+ run?.()
+},{rootMargin:'160px'})
+nodes.forEach(el=>visibility.observe(el))
+function fallback(){
   for (const el of nodes.filter(el=>el.matches('.plane'))) {
     // The paper plane gets a still, flat-shaded silhouette on
     // browsers without WebGL2. Use the same-sized canvas in either mode.
@@ -172,9 +182,19 @@ function start(){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let last=0,time=0,px=0
  addEventListener('pointermove',e=>px=e.clientX/innerWidth-.5)
+ let raf=0
+ const modal=document.querySelector('#modal')
+ run=()=>{
+   if(!raf&&onscreen.size&&!modal.open&&!document.hidden)raf=requestAnimationFrame(draw)
+ }
+ document.addEventListener('visibilitychange',run)
+ modal.addEventListener('close',run)
+ new MutationObserver(run).observe(document.querySelector('.hero'),{attributeFilter:['class']})
+ dial.addEventListener('service-angle',run)
  function draw(now){
- requestAnimationFrame(draw)
- if(now-last<33)return
+ raf=0
+ if(!onscreen.size||modal.open||document.hidden)return
+ if(now-last<33){run();return}
  const paused=document.querySelector('.hero').classList.contains('paused')||document.querySelector('dialog[open]')
  if(!paused)time+=Math.min(now-last,60)*.001
  last=now
@@ -203,6 +223,7 @@ function start(){
  if(!item.done&&base!==undefined)el.classList.add("loaded")
  item.done=true
  }
+ if(!paused&&items.some(item=>item.base===undefined&&onscreen.has(item.el)))run()
  }
- requestAnimationFrame(draw)
+ run()
 }

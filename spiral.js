@@ -10,7 +10,7 @@ let dispose;
 const MAX_COLORS = 8;
 const MAX_PULSES = 3;
 const MAX_LAYERS = 4;
-const MAX_RENDER_DIM = 1480;
+const MAX_RENDER_DIM = matchMedia('(pointer:coarse)').matches?940:1380;
 const BLOOM_LEVELS = 4;
 const INTRO_SECONDS = 2.4;
 const PULSE_SECONDS = 2.2;
@@ -836,7 +836,7 @@ const LineSpiral = ({
 
     const onVisibility = () => {
       last = 0;
-      wake();
+      sync();
     };
 
     const onLost = event => {
@@ -849,12 +849,20 @@ const LineSpiral = ({
 
 
     const onRestored = () => {dispose?.();mount()};
+    let retire=0;
     const sync = () => {
       const cam=window.courtikView;
       const before=visible;
-      visible=!!cam?.spiral && !dialog.open && !hero.classList.contains('paused') && !media.matches;
-      if(!visible){cancelAnimationFrame(raf);raf=last=0;return}
-      if(!before)last=0;
+      visible=!!cam?.spiral && !document.hidden && !dialog.open && !hero.classList.contains('paused') && !media.matches;
+      if(!visible){
+        cancelAnimationFrame(raf);raf=last=0;
+        if(!retire&&state.targets)retire=setTimeout(()=>{
+          retire=0;if(!visible&&alive&&!lost){freeTargets();canvas.width=canvas.height=1}
+        },550);
+        return
+      }
+      if(retire){clearTimeout(retire);retire=0}
+      if(!before){last=0;resize()}
       wake();
     };
     const resizeObserver=new ResizeObserver(resize);
@@ -874,7 +882,7 @@ const LineSpiral = ({
 
     sync();
     return () => {
-      alive=false;
+      alive=false;clearTimeout(retire);
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       observer.disconnect();

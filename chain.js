@@ -159,13 +159,41 @@
       output.putImageData(frame,0,0);
     };
   }
-  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
-  let draw=gl?gpu(gl):software(canvas.getContext('2d'));
+  let gl,draw;
+  function bootRenderer(){
+  gl=canvas.getContext('webgl2',{alpha:true,antialias:!matchMedia("(pointer:coarse)").matches,powerPreference:'low-power'});
+  draw=gl?gpu(gl):software(canvas.getContext('2d'));
+  }
   let W=0,H=0,clock=0,previous=0,scheduled=0,dirty=true;
   const pointer=[0,0],target=[0,0],tiles=[],links=[];
   const paused=()=>hero.classList.contains('paused');
   const sections=[...document.querySelectorAll('#services,#about,#contact,footer')];
-  let narrow=false,scene,fullHeight;
+  let narrow=false,scene,fullHeight,firstTile=0,limitTile=0,tileWidth=0,tileHeight=0;
+  let sleepTimer=0;
+  function trimTiles(){
+    for(const tile of tiles){tile.ctx.canvas.width=1;tile.ctx.canvas.height=1;tile.ctx.canvas.remove()}
+    tiles.length=0;canvas.width=canvas.height=1;
+  }
+  function fitPool(y,margin){
+    const from=max(firstTile,Math.floor((y-margin)/H)),to=min(limitTile,Math.ceil((y+innerHeight+margin)/H));
+    if(canvas.width!==tileWidth||canvas.height!==tileHeight){canvas.width=tileWidth;canvas.height=tileHeight}
+    const count=max(0,to-from);
+    for(let i=0;i<max(count,tiles.length);i++){
+      if(i>=count){tiles[i].ctx.canvas.hidden=true;continue}
+      if(!tiles[i]){
+        const el=document.createElement('canvas');
+        el.style.position='absolute';track.appendChild(el);
+        tiles[i]={ctx:el.getContext('2d')};
+      }
+      const tile=tiles[i],el=tile.ctx.canvas;
+      if(el.hidden)el.hidden=false;
+      if(el.width!==tileWidth||el.height!==tileHeight){el.width=tileWidth;el.height=tileHeight}
+      if(tile.top!==(i+from)*H||tile.h!==H){
+        tile.top=(i+from)*H;tile.h=H;
+        el.style.top=tile.top+'px';el.style.height=H+'px';
+      }
+    }
+  }
   let phase=0,focusHeight=0;
   let feed=0,effort=0,source=0,runStart=0,runEnd=0;
   const driveOff=matchMedia('(prefers-reduced-motion: reduce)');
@@ -292,33 +320,15 @@
     scene=bounds(stage);
     H=narrow?544:704;
     const topTail=max(0,bounds(sections[0]).y-H*.55);
-    const scale=min(gl?2:1.55,max(gl?1:1.35,devicePixelRatio||1),sqrt(11500000/(W*max(1,fullHeight-topTail))));
-    const width=Math.round(W*scale),height=Math.round(H*scale);
-    if(canvas.width!==width||canvas.height!==height){
-      canvas.width=width;canvas.height=height;
-    }
+    const scale=min(narrow?1.35:1.5,devicePixelRatio||1,sqrt(1050000/(W*H)));
+    tileWidth=Math.round(W*scale);tileHeight=Math.round(H*scale);
     release();
     buildSpine();
     resetInput();
     bodies.length=pool.length=links.length-1;
     setGuide(follow(lastScroll)+feed,true);
-    const start=Math.floor(topTail/H);
-    const length=max(0,Math.ceil(fullHeight/H)-start);
-    while(tiles.length>length)tiles.pop().ctx.canvas.remove();
-    for(let i=0;i<length;i++){
-      if(!tiles[i]){
-        const el=document.createElement('canvas');
-        track.appendChild(el);
-        tiles[i]={ctx:el.getContext('2d')};
-      }
-      const tile=tiles[i],el=tile.ctx.canvas;
-      tile.top=H*(i+start);
-      el.style.position='absolute';el.style.top=tile.top+'px';
-      if(el.width!==width||el.height!==height){el.width=width;el.height=height}
-      el.style.height=H+'px';
-
-
-    }
+    firstTile=Math.floor(topTail/H);
+    limitTile=Math.ceil(fullHeight/H);
     dirty=true;request();
   }
 
@@ -729,7 +739,11 @@
     if(document.hidden||dialog.open||!W||!H)return;
     const stop=paused();
     const y=scrollPosition();
-    if(y+innerHeight<runStart&&!drag)return;
+    if((y+innerHeight<runStart&&!drag)||document.documentElement.classList.contains('quiet')){
+      if(tiles.length&&!sleepTimer)sleepTimer=setTimeout(()=>{sleepTimer=0;trimTiles()},650);
+      return
+    }
+    if(sleepTimer){clearTimeout(sleepTimer);sleepTimer=0}
     if(y!==lastScroll||drag)activeUntil=now+1250;
     // During scrolling and settling, match the browser's animation cadence.
     const active=now<activeUntil||!!hover;
@@ -743,8 +757,10 @@
       simulate(elapsed,y);
     }else lastScroll=y;
     const margin=active?135:36;
+    if(!draw)bootRenderer();
+    fitPool(y,margin);
     for(const tile of tiles){
-      if(tile.top>y+innerHeight+margin||tile.top+H<y-margin)continue;
+      if(tile.ctx.canvas.hidden||tile.top>y+innerHeight+margin||tile.top+H<y-margin)continue;
       draw(layout(tile,y,clock),tile.ctx);
       if(gl){
         tile.ctx.globalCompositeOperation='copy';

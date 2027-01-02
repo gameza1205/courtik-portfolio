@@ -348,7 +348,8 @@ void main() {
       gl_FragCoord.xy + vec2(u_seed * 17.0, u_seed * 31.0)) - 0.5) * u_grain;
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
-  const gl=canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
+  let gl;
+  const context=()=>canvas.getContext('webgl',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'low-power'});
   let current='',clock=0,raf=0,last=0,near=false,program,timeUniform,colorUniform;
   const dialog=document.querySelector('#modal');
   function init(){
@@ -375,7 +376,7 @@ void main() {
     gl.uniform4f(loc('u_cursor'),0,4,0,.46);
     return true;
   }
-  let ready=init();
+  let ready=false,retire=0;
   function draw(){
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.uniform4f(timeUniform,canvas.width,canvas.height,clock*.86,5);
@@ -391,6 +392,17 @@ void main() {
   function sync(){
     const scene=page.dataset.scene||'barber';
     const visible=near&&!document.hidden&&!dialog.open&&stage.style.opacity!=='0';
+    if(visible&&!gl){
+      gl=context();ready=init();canvas.hidden=!ready;
+      if(ready)current='';
+    }
+    if(!gl)return;
+    if(visible&&ready){
+      if(retire){clearTimeout(retire);retire=0}
+      if(canvas.width<=1)sizeLayer();
+    }else if(!retire&&canvas.width>1){
+      retire=setTimeout(()=>{retire=0;canvas.width=canvas.height=1},600)
+    }
     if(scene!==current){
       current=scene;
       if(ready){
@@ -405,12 +417,19 @@ void main() {
       if(visible&&ready)draw();
     }else if(!raf)raf=requestAnimationFrame(frame);
   }
-  function resize(){
+  let prevW=0,prevH=0;
+  function sizeLayer(){
     const w=layer.clientWidth,h=layer.clientHeight;
+    if(w===prevW&&Math.abs(h-prevH)<104&&canvas.width>1&&innerWidth<800)return;
     if(!w||!h||!ready)return;
-    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(1000000/(w*h)));
-    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
-    sync();
+    prevW=w;prevH=h;
+    const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt((innerWidth<800?360000:740000)/(w*h)));
+    const width=Math.round(w*ratio),height=Math.round(h*ratio);
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+  }
+  function resize(){
+    if(near&&stage.style.opacity!=='0'&&!dialog.open)sizeLayer()
+    sync()
   }
   const changes=new MutationObserver(sync);
   for(const [el,key] of [[page,'data-scene'],[stage,'style'],[dialog,'open'],[document.documentElement,'class']])
@@ -420,6 +439,6 @@ void main() {
   document.addEventListener('visibilitychange',sync);
   canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();ready=false;canvas.hidden=true;sync()});
   canvas.addEventListener('webglcontextrestored',()=>{ready=init();current='';canvas.hidden=!ready;resize()});
-  canvas.hidden=!ready;
+  canvas.width=canvas.height=1;canvas.hidden=true;
   resize();
 })();
