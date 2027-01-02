@@ -10,23 +10,25 @@
   <title>Courtik — сайты, веб-сервисы и Telegram-боты</title>
   <link rel="icon" href="art/icon.svg?v=scroll2" type="image/svg+xml">
 
-  <link rel="preload" href="fonts/Play-Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="fonts/Philosopher-Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/Manrope_700Bold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="fonts/Inter_400Regular.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" as="image" href="art/links.webp" fetchpriority="high">
   <link rel="stylesheet" href="ui.css?v=30">
   <link rel="stylesheet" href="dialogs.css?v=scroll2">
   <link rel="stylesheet" href="motion.css?v=29">
   <link rel="stylesheet" href="gallery.css?v=32">
-  <link rel="stylesheet" href="type.css?v=31">
-  <script defer src="motion.js?v=29"></script>
+  <link rel="stylesheet" href="type.css?v=32">
+  <script defer src="motion.js?v=33"></script>
   <script defer src="scene.js?v=scroll2"></script>
   <script defer src="chain.js?v=scroll2"></script>
-  <script defer src="main.js?v=31"></script>
+  <script defer src="main.js?v=34"></script>
   <script defer src="spiral.js?v=27"></script>
   <script defer src="waves.js?v=28"></script>
   <script defer src="rays.js?v=32"></script>
   <script type="module" src="links.js?v=25"></script>
   <script type="module" src="models.js?v=scroll2"></script>
+<link rel="stylesheet" href="house.css?v=35">
+  <script type="module" src="house.js?v=35"></script>
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -195,7 +197,7 @@
             <article class="story wheel-story" aria-labelledby="title-forma">
               <span class="case-field">Архитектурное бюро</span>
               <h3 id="title-forma">Интерактивный план дома</h3>
-              <p class="case-copy">Переключитесь с фасада на план дома и выберите комнату, чтобы узнать о ней подробнее.</p>
+              <p class="case-copy">Пройдите из гостиной на террасу или выберите комнату на плане. По пути можно осмотреться.</p>
             </article>
           </div>
         </div>
@@ -375,6 +377,9 @@
     </div>
   </template>
   <template id="demo-forma">
+    <div class="villa" hidden>
+      <div class="villa-view"><span class="villa-label" role="status"></span><button type="button" class="villa-reset">Вид по центру</button></div>
+    </div>
     <div id="architecture"><img class="demo-img" alt="Бетонная вилла среди сосен" src="art/forma.webp" width="1536" height="1024"><svg viewBox="0 0 620 312" class="floor" role="img" aria-label="Схема первого этажа с террасой" hidden>
       <g fill="#e99a83" id="highlights"><path d="M227 29H421V234H227Z"/><path d="M27 115H227V234H27Z"/><path d="M421 29H593V234H421Z"/><path d="M27 29H136V115H27Z"/><path d="M27 234H419V297H27Z"/><path d="M136 29H227V115H136Z"/></g>
       <g fill="none" stroke="#242421" stroke-width="4">
@@ -385,11 +390,12 @@
       <g font-size="15" font-family="Inter,sans-serif" fill="#252522" text-anchor="middle" stroke="#deded7" stroke-width="6" paint-order="stroke"><text x="81" y="78">Кабинет</text><text x="181" y="83">Холл</text><text x="155" y="177">Кухня</text><text x="322" y="133">Гостиная</text><text x="508" y="81">Спальня</text><text x="508" y="185">Спальня</text><text x="276" y="271">Терраса</text></g>
     </svg></div>
     <div class="panel">
-      <div class="choices home-tabs" role="group" aria-label="Вид проекта"><button type="button" aria-pressed="true">Фасад</button><button type="button" aria-pressed="false">План этажа</button></div>
+      <div class="choices home-tabs" role="group" aria-label="Вид проекта"><button type="button" aria-pressed="true">Фасад</button><button type="button" aria-pressed="false">План этажа</button><button type="button" aria-pressed="false">Прогулка</button></div>
+      <div class="villa-controls" hidden><div class="villa-routes" role="group" aria-label="Куда пойти"></div><p class="villa-help">Потяните панораму, чтобы осмотреться. Нажмите на метку или выберите комнату.</p></div>
       <div id="zones" hidden>
         <div class="zone-tabs" role="group" aria-label="Помещение"><button>Гостиная</button><button>Кухня</button><button>Спальни</button><button>Кабинет</button><button>Терраса</button><button>Холл</button></div>
       </div>
-      <h3 id="room-name">Дом среди сосен</h3><p class="notes" id="forma-info">Панорамные окна выходят в сосновый лес. Выступ верхнего этажа защищает террасу от прямого солнца.</p>
+      <button type="button" hidden class="btn villa-start">Пройти сюда</button><h3 id="room-name">Дом среди сосен</h3><p class="notes" id="forma-info">Панорамные окна выходят в сосновый лес. Выступ верхнего этажа защищает террасу от прямого солнца.</p>
     </div>
   </template>
   <template id="link-view">

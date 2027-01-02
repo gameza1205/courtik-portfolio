@@ -1,0 +1,35 @@
+#modal:has(.villa){width:min(1080px,96vw);background:#101615;border:1px solid #ffffff24;color:#f8f6eb}
+#modal:has(.villa) .dialog-top{padding:14px 22px}
+#modal:has(.villa) .dialog-top .overline{display:none}
+#modal:has(.villa) .dialog-top h2{font-size:1.55rem}
+#modal:has(.villa) .panel{padding:14px 20px}
+#modal:has(.villa) .home-tabs{display:flex;margin-bottom:12px;background:#070c0a}
+#modal:has(.villa) .home-tabs button{font-size:14px;padding:8px;min-height:36px}
+#modal:has(.villa) .home-tabs [aria-pressed=true]{background:#d6e9d8;color:#142118}
+.villa-view{position:relative;overflow:hidden;height:clamp(240px,55svh,630px);background:#293930;isolation:isolate}
+.villa-view canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.villa-view canvas:active{cursor:grabbing}
+.villa-view .villa-label,.villa-view .villa-reset,.villa-view .villa-pin{position:absolute;background:#101b16de;color:white;border:1px solid #ffffff59;border-radius:28px;padding:10px 15px;font:500 14px/1.2 Inter,Arial,sans-serif}
+.villa-label{left:16px;top:15px;pointer-events:none}
+.villa-reset{right:16px;top:15px}
+.villa-view .villa-pin{transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:7px;box-shadow:0 3px 20px #0003}
+.villa-pin:before{content:'↑';color:#b0ffcd;font-size:19px}
+.villa-view button:hover{background:#154735}
+.villa-routes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.villa-routes button{border:1px solid #ffffff36;border-radius:30px;padding:10px 14px;color:#e3e7df;font:400 14px/1.24 Inter,sans-serif}
+.villa-routes button:hover{border-color:#b6dfc7}
+.villa-routes [aria-pressed=true]{background:#b4edcf;color:#13271c}
+.villa-routes button:disabled{opacity:.55}
+.villa-help{color:#c1cdc5;font-size:14px;margin:10px 0;text-align:center}
+@media(max-width:630px){#modal:has(.villa) .panel{padding:10px}.villa-view{height:46svh}.villa-routes button{font-size:13px;padding:9px}.villa-view .villa-label,.villa-view .villa-reset,.villa-view .villa-pin{font-size:12px;padding:8px 10px}.villa-reset{right:7px}.villa-label{left:7px}}
+
+#modal:has(.villa){background:#191915;border-color:#49463e}
+#modal:has(.villa) .home-tabs [aria-pressed=true],.villa-routes [aria-pressed=true]{color:#241b12;background:#f1dfbf}
+.villa-view{background:#27241f}
+.villa-view .villa-pin,.villa-view .villa-label,.villa-view .villa-reset{background:#201c16c9;border-color:#fff6e969;color:#fffaf0;backdrop-filter:blur(9px)}
+.villa-view button:hover{background:#493723}
+.villa-view .villa-pin:before{color:#ffe1a0}
+.villa-routes button:hover{border-color:#f1dfbf}
+.villa-help{color:#cfc6b6}
+.villa-view .villa-pin{font-size:12px;padding:8px 11px}
+@media(max-width:600px){.villa-view .villa-pin{font-size:11px;padding:6px 8px;gap:4px}}

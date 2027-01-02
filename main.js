@@ -514,13 +514,37 @@
       const i=paths.findIndex(path=>path.isPointInFill(point));
       if(i>=0)select(i);
     };
-    choices('.home-tabs',0,i=>{
-      $('#architecture img').hidden=i===1;
-      $('.floor').toggleAttribute('hidden',i===0);
-      $('#zones').hidden=i===0;
-      if(i===1)select(active);
-      else{headline.textContent='Дом среди сосен';info.textContent=initial}
+    const host=$('.villa'),controls=$('.villa-controls'),start=$('.villa-start');
+    const walkButton=$('.home-tabs button:last-child');
+    let tour,failed=false,bed=4;
+    $('.floor').addEventListener('click',e=>{
+      const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse());
+      if(active===2){bed=point.y<128?4:5;headline.textContent=bed===4?'Спальня 1':'Спальня 2'}
     });
+    function display(i){
+      const walk=i===2;
+      host.hidden=controls.hidden=!walk;
+      $('#architecture').hidden=walk;
+      $('#architecture img').hidden=i!==0;
+      $('.floor').toggleAttribute('hidden',i!==1);
+      $('#zones').hidden=i!==1;
+      start.hidden=i!==1||failed;
+      headline.hidden=info.hidden=walk;
+      if(walk){
+        try{
+          if(!tour)tour=window.formaTour(body,modal);
+          tour.resize();
+        }catch(error){
+          console.warn(error);failed=true;
+          $('.home-tabs button').click();
+          walkButton.disabled=true;
+          info.textContent='Для прогулки нужен WebGL 2. Откройте демо в браузере с аппаратным ускорением. Фасад и план доступны здесь.';
+        }
+      } else if(i===1)select(active);
+      else{headline.textContent='Дом среди сосен';info.textContent=initial}
+    }
+    start.onclick=()=>{walkButton.click();tour?.go([0,1,bed,3,6,2][active])};
+    choices('.home-tabs',2,display);
   }
   const projects={
     boroda:{type:0,example:'«Борода» с онлайн-записью',feature:'Онлайн-запись'},
@@ -694,7 +718,7 @@
     cta.onclick=()=>{
       let example;
       if(name==='apex')example='Apex Drive с выбором тарифа и расчётом скидки';
-      if(name==='forma')example='Forma с переключением между фасадом и планом дома';
+      if(name==='forma')example='Forma с панорамной прогулкой по дому';
       if(name==='orbit')example='Orbit Lab — 3D-фигура «'+$('.knot-tabs [aria-pressed=true]').textContent+'»';
       modal.addEventListener('close',()=>similar(name,example),{once:true});
       modal.close();

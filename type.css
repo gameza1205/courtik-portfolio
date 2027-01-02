@@ -1,13 +1,13 @@
-@font-face{font-family:Play;src:url("fonts/Play-Regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:Play;src:url("fonts/Play-Bold.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Italic.woff") format("woff");font-style:italic;font-weight:400;font-display:swap}
-@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Bold.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:Philosopher;src:url("fonts/Philosopher-BoldItalic.woff") format("woff");font-style:italic;font-weight:700;font-display:swap}
+
+
+
+
+
+
 
 :root{
- --copy:Philosopher,Georgia,serif;
- --headline:Play,Arial,sans-serif;
+ --copy:Inter,Arial,sans-serif;
+ --headline:Manrope,Arial,sans-serif;
  --mono:var(--copy);
  font-family:var(--copy);
 }
@@ -105,3 +105,16 @@ body,.nav a,.about,.btn,.order,.technology,.copy,.duration,.story p.type-mark,
 #projects .showcase.changing .moon{transition:opacity .55s .12s}
 @media(max-width:760px){.moon-shift{width:100%}.moon-arrow{display:none}}
 @media(prefers-reduced-motion:reduce){.moon svg,.moon-shift{transition:none!important}}
+
+:root{--headline:Manrope,Arial,sans-serif;--copy:Inter,Arial,sans-serif;--mono:var(--copy)}
+#projects .case-field{font-family:var(--copy)}
+.intro h1{letter-spacing:-.065em;font-size:min(11.45vw,211px)}
+#projects .wheel-story h3,.faq-row button,h2,.service-name{letter-spacing:-.037em}
+#projects .wheel-story .case-copy,.about{letter-spacing:-.02em}
+#projects .wheel-story .case-copy{line-height:1.43}
+@media(max-width:760px){.intro h1{font-size:min(22.8vw,25svh)}}
+#projects .deck{transform-origin:50% 50%}
+#projects .showcase.departing :is(.project-waves,.wheel-story,.moon){
+  opacity:var(--atmosphere)!important;transition:none!important;
+}
+#projects .showcase.departing .moon{opacity:calc(.84 * var(--atmosphere))!important}

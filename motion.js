@@ -22,7 +22,7 @@ function createCourtikMotion(actions){
     reels[id]={id,section,pin,count,start:0,end:0,run:0,unit:0,pad:0};
   }
   const projects=reels.projects,plan=reels.plan;
-  let w,h,origin,destination,base,wide,growStart,dayTop,contactTop,aboutTop,bioBottom;
+  let cardWidth,w,h,origin,destination,base,wide,growStart,dayTop,contactTop,aboutTop,bioBottom;
   let task=0,layoutTask=0,enabled=false;
   const top=el=>el.getBoundingClientRect().top+scrollY;
   const fmt=x=>round(x*1000)/1000;
@@ -67,6 +67,8 @@ function createCourtikMotion(actions){
     }
     anchors.forEach((el,i)=>set(el,'top',(projects.extra+i*projects.unit+projects.pad)+'px'));
     origin=dock(holder,frame);destination=dock(rotor,plan.pin);
+    cardWidth=preview.offsetWidth;
+    set(deck,'transformOrigin','calc(50% + '+(cardWidth*.5)+'px) 50%');
     base=Math.ceil(max(origin.size,destination.size,min(w,h)*.81));
     set(shape,'width',base+'px');
     growStart=plan.end+max(0,plan.height-h);
@@ -145,15 +147,23 @@ function createCourtikMotion(actions){
     // The background loses focus before the project becomes readable.
     // Avoid filtering the large, transformed mesh outside the viewport.
     focusLayer(showcase,crossing&&workIn>0?radius*(1-smooth(.58,1.86,transition)):0);
-    const locked=enabled&&workIn<.5;
+    // Cancel the sticky reel's release until its last card has receded.
+    const exit=enabled?clamp((y-b)/max(1,c-b)):0;
+    const retreat=smooth(.085,.49,exit);
+    const cardAlpha=1-smooth(.30,.49,exit);
+    const locked=enabled&&(workIn<.5||exit>.12);
+    showcase.classList.toggle('departing',exit>0);
+    set(showcase,'transform',exit>0&&exit<.5?'translate3d(0,'+fmt(y-b)+'px,0)':'');
+    if(exit>0)showcase.style.setProperty('--atmosphere',String(fmt(1-smooth(0,.235,exit))));
+    else showcase.style.removeProperty('--atmosphere');
     // The pre-positioned reel also covers the hero buttons before entry.
     if(projects.pin.inert!==locked)projects.pin.inert=locked;
     set(projects.pin,"pointerEvents",locked?"none":"");
-    set(showcase,'visibility',enabled&&!workIn?'hidden':'');
-    set(showcase,'opacity',enabled?String(fmt(workIn)):'');
+    set(showcase,'visibility',enabled&&(!workIn||!cardAlpha)?'hidden':'');
+    set(showcase,'opacity',enabled?String(fmt(workIn*cardAlpha)):'');
     set(frame,'opacity',enabled?String(fmt(homeAlpha)):'');
-    const workOut=smooth(b+.025*h,b+.83*h,y);
-    const stepIn=smooth(c-h*.82,c-h*.06,y),day=smooth(growStart+25,dayTop-h*.026,y);
+    const workOut=smooth(0,.235,exit);
+    const stepIn=smooth(.745,.975,exit),day=smooth(growStart+25,dayTop-h*.026,y);
     const arrival=clamp((y-(contactTop-h))/max(1,min(h,document.documentElement.scrollHeight-innerHeight-contactTop+h)));
     header.classList.toggle('light',y>dayTop-h*.34&&y<contactTop-105);
     if(projects.run&&y>=a-h&&y<=b+projects.height)actions.project(round(p));
@@ -169,23 +179,23 @@ function createCourtikMotion(actions){
       }
       move(bottom,'translateY('+fmt(lift*32)+'px)',1-smooth(.025,.25,y/a));
     }
-    if(y>=entry-h*1.4&&y<=c+h*.2){
-      // Preserve the existing exit into the process section.
-      const depart=smooth(b+h*.01,b+h*.72,y);
-      move(deck,'perspective(1450px) translate3d(0,'+fmt(depart*h*.123)+'px,0) rotateX('+fmt(14*depart)+'deg) scale('+fmt(1-depart*.096)+')',
-        1-smooth(b+.14*h,b+.72*h,y));
-    }
-    if(y>=c-h*1.2&&y<=dayTop+h*.25){
-      const cut=smooth(.0,.47,day),split=(1-stepIn)-cut,textAlpha=stepIn*(1-cut);
-      move(wtitle,'translate3d(0,'+fmt(50*split)+'px,0)',textAlpha);
-      move(steps,'translate3d(0,'+fmt(85*split)+'px,0)',textAlpha);
-      move(hint,'translateY('+fmt(34*split)+'px)',textAlpha);
-      move(ring,'scale('+fmt(.77+.23*stepIn+.42*day)+') rotate('+fmt(split*63)+'deg)',textAlpha);
-    }
+    // Pivot around the actual right edge. Negative yaw sends the left edge away.
+    const lens=max(500,cardWidth*1.52);
+    move(deck,retreat>0&&cardAlpha?'perspective('+fmt(lens)+'px) rotateY('+fmt(-78*retreat)+'deg)':'',1);
+    focusLayer(deck,cardAlpha?2.2*smooth(.33,.49,exit):0);
+    const cut=smooth(0,.47,day),split=1-stepIn-cut;
+    const details=smooth(.80,1,exit);
+    const controls=smooth(.855,1,exit);
+    // Offset the incoming section's natural upward scroll while it resolves.
+    const hold=max(0,c-y);
+    move(wtitle,'translateY('+fmt(32*split-hold)+'px)',stepIn*(1-cut));
+    move(steps,'translateY('+fmt(36*(1-details-cut)-hold)+'px)',details*(1-cut));
+    move(hint,'translateY('+fmt(24*(1-controls-cut)-hold)+'px)',controls*(1-cut));
+    move(ring,'translateY('+fmt(-hold)+'px) scale('+fmt(.85+.15*stepIn+.42*day)+') rotate('+fmt(split*42)+'deg)',stepIn*(1-cut));
     // A continuous path in object space. No screenshots of the mesh are
     // animated; even mid-transition its reflections update at each rotation.
     let x,y0,d,alpha,angles;
-    const intoWalk=smooth(max(b,c-h*1.04),c,y);
+    const intoWalk=smooth(.235,.825,exit);
     const sweep=sin(PI*smooth(.11,.98,pre)),orbit=p/4;
     const depth=wide?max(w*.76,h*1.03):max(w*1.68,h*.80);
     const backX=w*(wide?.703-.18*orbit:.63-.25*orbit);
@@ -199,12 +209,14 @@ function createCourtikMotion(actions){
       angles=rest.map((n,k)=>n*pre+[.38,.22,-.38][k]*sweep);
     } else {
       const t=intoWalk;
-      x=mix(backX,destination.x,t)+w*.055*sin(t*PI);
-      y0=mix(backY,destination.y-max(0,min(y-c,plan.height-h)),t);
-      d=mix(depth,destination.size,t)*(1+.08*sin(PI*t));
-      alpha=y<=a+.25*h?1:.119+.881*smooth(.14,.945,t);
+      const path=smooth(.285,.83,exit);
+      const launch=1-Math.pow(1-t,2);
+      x=mix(w*.5-cardWidth*.31,destination.x,path);
+      y0=mix((projects.height*.5-projects.extra),destination.y,path)-max(0,min(y-c,plan.height-h));
+      d=destination.size*(.065+.935*launch+.105*sin(PI*t));
+      alpha=smooth(.235,.365,exit);
       const now=pose(u);
-      angles=rest.map((n,k)=>mix(n,now[k],t));
+      angles=now.map((n,k)=>n+[.78,-1.22,.93][k]*(1-launch));
       if(day>0){
         const glide=smooth(.04,.77,day);
         x=mix(x,w*.51,glide)+w*.29*smooth(.43,.97,day);
@@ -215,7 +227,7 @@ function createCourtikMotion(actions){
       }
     }
     camera.split=y<=b?clamp(transition/1.91):0;
-    alpha*=y<=b?1-smooth(1.38,1.91,transition):smooth(b+.08*h,b+.72*h,y);
+    if(y<=b)alpha*=1-smooth(1.38,1.91,transition);
     const lines=y<=b?1-smooth(.02,1.13,transition):0;
     camera.spiral=lines>.001;
     camera.spiralX=(x-w*.5)/h;
