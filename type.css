@@ -1,0 +1,107 @@
+@font-face{font-family:Play;src:url("fonts/Play-Regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Play;src:url("fonts/Play-Bold.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Regular.woff") format("woff");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Italic.woff") format("woff");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:Philosopher;src:url("fonts/Philosopher-Bold.woff") format("woff");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:Philosopher;src:url("fonts/Philosopher-BoldItalic.woff") format("woff");font-style:italic;font-weight:700;font-display:swap}
+
+:root{
+ --copy:Philosopher,Georgia,serif;
+ --headline:Play,Arial,sans-serif;
+ --mono:var(--copy);
+ font-family:var(--copy);
+}
+body,.nav a,.about,.btn,.order,.technology,.copy,.duration,.story p.type-mark,
+.step-nav button,#options button,.brief-tabs button,.feature-list button,.brief select,
+.brief-note small,.brief input,.brief textarea,.project-menu button{
+ font-family:var(--copy);
+ letter-spacing:-.015em;
+}
+.hello,.overline,.service-name,h1,h2,h3,.faq-row button,.brief legend,.brief-note label,
+.launch-field,.total output,#projects .spread h3{
+ font-family:var(--headline);
+ letter-spacing:-.025em;
+}
+.intro h1{letter-spacing:-.04em}
+.faq-row button{letter-spacing:-.028em}
+.faq-number,.duration,.step-nav button{font-variant-numeric:tabular-nums}
+#projects .spread h3{line-height:1.08;text-wrap:balance}
+#projects .barber h3{font-size:min(6.7svh,6.48vw,74px)}
+#projects .race h3{font-size:min(6.7svh,6.2vw,72px)}
+@media(max-width:760px){
+ .intro h1{font-size:min(23.4vw,25svh)}
+ .about{letter-spacing:-.022em}
+}
+
+/* Captions share the existing project fade. */
+#projects .spread{--caption:#ff906a}
+#projects .race{--caption:#80ccff}
+#projects .photo{--caption:#ff97b9}
+#projects .space{--caption:#cfafff}
+#projects .arch{--caption:#84eacf}
+#projects .wheel-story{
+ width:94%;margin:clamp(14px,2.9svh,38px) auto 0;
+ text-align:center;text-shadow:0 2px 12px #000b;
+}
+#projects .case-field{
+ display:flex;align-items:center;justify-content:center;gap:.85em;
+ color:var(--caption);font:700 clamp(11px,1.48svh,14px)/1.2 Play,Arial,sans-serif;
+ text-transform:uppercase;letter-spacing:.135em;margin-bottom:clamp(6px,1svh,14px);
+}
+#projects .case-field::before,#projects .case-field::after{
+ content:"";width:2em;height:1px;background:currentColor;opacity:.72;
+}
+#projects .wheel-story h3{
+ white-space:normal;text-wrap:balance;font-size:min(5.25svh,6.45vw,66px);
+}
+#projects .wheel-story .case-copy{
+ width:min(94%,52ch);margin:clamp(7px,1.25svh,15px) auto 0;
+ font:400 clamp(16px,min(2.24svh,4.55vw),22px)/1.34 var(--copy);
+ color:#e1e0e5;letter-spacing:0;text-wrap:balance;
+}
+@media(min-aspect-ratio:1/1){
+ #projects .cover{width:min(80vw,88svh,1060px)}
+ #projects .wheel-story{margin-top:2svh}
+ #projects .wheel-story .case-copy{width:min(94%,62ch);margin-top:.8svh}
+}
+@media(max-height:700px){
+ #projects .wheel-story{margin-top:1.9svh}
+ #projects .case-field{margin-bottom:5px}
+ #projects .wheel-story .case-copy{font-size:15px;line-height:1.24;margin-top:6px}
+}
+@media(max-height:540px){
+ #projects .cover{width:min(80vw,calc((100svh - 202px)*1.6))}
+ #projects .wheel-story .case-field{display:none}
+ #projects .wheel-story .case-copy{font-size:14px;width:min(96%,74ch)}
+ #projects .wheel-story h3{font-size:min(5.2svh,6vw)}
+}
+
+#projects{--moon:#ff5125;--ice:#ffce93}
+#projects[data-scene=race]{--moon:#318cff;--ice:#a6eaff}
+#projects[data-scene=photo]{--moon:#fa356d;--ice:#ffc1da}
+#projects[data-scene=space]{--moon:#945aff;--ice:#e7ccff}
+#projects[data-scene=arch]{--moon:#12c499;--ice:#adffe4}
+#projects .moon{
+ position:absolute;z-index:2;top:50%;transform:translateY(-50%);
+ padding:0;border:none;background:none;display:grid;place-items:center;grid-template:100% / 100%;
+ color:var(--moon);cursor:pointer;touch-action:pan-y pinch-zoom;
+ opacity:.84;transition:opacity .42s ease;outline-offset:-5px;
+}
+.moon-prev{left:0}.moon-next{right:0}
+.moon-shift{display:block;width:88%;height:100%;min-height:0;transition:transform .32s ease-out;pointer-events:none}
+.moon svg{display:block;width:100%;height:100%;overflow:visible;transition:filter .32s,scale .32s}
+.moon-next svg{transform:scaleX(-1)}
+.moon-arrow{opacity:0;transition:opacity .25s}
+.moon-float{transform-origin:50% 50%;animation:moon-pulse 5s ease-in-out infinite alternate}
+.moon-next .moon-float{animation-delay:-2.3s}
+.moon-spark{animation:moon-trace 7s linear infinite;filter:drop-shadow(0 0 4px currentColor)}
+.moon-next .moon-spark{animation-direction:reverse;animation-delay:-1.7s}
+@keyframes moon-pulse{from{transform:scale(.965);opacity:.78}to{transform:scale(1);opacity:1}}
+@keyframes moon-trace{to{stroke-dashoffset:-100.5}}
+#projects .moon:is(:hover,:focus-visible,:active){opacity:1}
+.moon:is(:hover,:focus-visible,:active) svg{filter:brightness(1.23);scale:1.04}
+.moon:is(:hover,:focus-visible,:active) .moon-arrow{opacity:.95}
+#projects .showcase.dimming .moon{opacity:0;transition-duration:.2s}
+#projects .showcase.changing .moon{transition:opacity .55s .12s}
+@media(max-width:760px){.moon-shift{width:100%}.moon-arrow{display:none}}
+@media(prefers-reduced-motion:reduce){.moon svg,.moon-shift{transition:none!important}}

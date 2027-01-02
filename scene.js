@@ -58,7 +58,8 @@
   }
   const smallScreen=matchMedia('(max-width:750px)');
   const pointer=[0,0],target=[0,0];
-  const back=surface($('#back')), front=surface($('#front'));
+  const back=surface($('#back'));
+  const visible=s=>s.show&&s.el.style.opacity!=='0';
   const mini=surface($('#mini-orbit'),2), outro=surface($('#outro'));
   hero.addEventListener('pointermove',e=>{
     if(stopped)return;
@@ -85,119 +86,34 @@
     });
     s.el.addEventListener('lostpointercapture',()=>{lastPointer=null});
   }
-  // Deterministic field of small, distant red sparks
-  let seed=104712;
-  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  const sparks=Array.from({length:220},()=>[random(),random(),random(),random(),random()]);
-  function flecks(s,foreground,t,small=false){
-    const {w,h,ctx:g}=s;
-    const narrow=smallScreen.matches;
-    const n=small?80:(narrow?120:220);
-    g.strokeStyle='#ff2725';g.lineCap='round';
-    g.beginPath();
-    for(let i=0;i<n;i++){
-      const [a,b,c,d,e]=sparks[i];
-      if(foreground!==(c>.86))continue;
-      const k=.58+c*c;
-      const phase=t*(.011+.017*d);
-      const u=(b+phase)%1;
-      const x=(narrow?-.1:(small?.51:.32))+a*(narrow?1.14:(small?.56:.78))+.05*u;
-      const y=1.04-1.10*u;
-      const f=2.7/(3.16-c*.84);
-      const X=w*((x-.73)*f+.73+pointer[0]*(c-.45)*.059);
-      const Y=h*((y-.5)*f+.5+pointer[1]*(c-.45)*.062);
-      if(X<0||Y<0||X>w||Y>h||(!narrow&&X<w*.445&&Y>.2*h&&Y<.83*h))continue;
-      const brightness=(.2+.65*d)*(.8+.2*sin(t*1.65+50*e));
-      g.globalAlpha=brightness;
-      g.lineWidth=(.52+d*1.25)*k*(narrow?.78:1);
-      const len=(.6+e**6*7)*k*(narrow?.65:1);
-      g.beginPath();g.moveTo(X,Y);g.lineTo(X+len*.85,Y-len*.56);g.stroke();
-    }
-    g.globalAlpha=1;
-  }
-  // The paths form a twisted ribbon in 3D. A moving cross section separates the filaments.
-  const paths=[
-    [[.19,1.19],[.48,.89],[.49,.42],[.73,.46],[.92,.49],[.99,.18],[1.14,-.07]],
-    [[.28,1.13],[.59,.78],[.80,1.08],[1.11,.40]],
-    [[.52,.04],[.65,.32],[.92,-.1],[1.15,.85]],
-    [[.28,1.35],[.65,.25],[.82,1],[1.1,-.38]],
-  ];
-  const sample=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
-  function pathTable(path){
-    const count=114;
-    return Array.from({length:count+1},(_,i)=>{
-      const u=i/count,f=u*(path.length-1)/3,j=min(Math.floor(f)*3,path.length-4);
-      const t=f-j/3;
-      return [sample(path[j][0],path[j+1][0],path[j+2][0],path[j+3][0],t),
-        sample(path[j][1],path[j+1][1],path[j+2][1],path[j+3][1],t),u];
-    })
-  }
-  const tracks=paths.map(pathTable);
-  const mobileTracks=[
-    [[-.3,.95],[.10,.76],[.08,.22],[.42,.27],[.70,.33],[.92,.39],[1.3,-.17]],
-    [[-.22,1.13],[.14,.65],[.59,1.25],[1.23,.25]],
-    [[-.12,.4],[.29,.17],[.78,-.22],[1.1,.78]],
-    [[.42,1.35],[.83,.56],[.88,.97],[1.18,-.21]]].map(pathTable);
+  // Fine strands share curvature, with staggered tension across the bundle.
   function ribbon(s,t,mode){
-    const {ctx:g,w,h}=s, narrow=smallScreen.matches;
-    const points=(narrow?mobileTracks:tracks)[mode];
-    const main=mode===0||mode===3;
-    const count=main?24:(mode===1?10:4);
-    const wave=main?.105:(mode===1?.074:.036);
-    const cx=mode===3?.8:(narrow?.54:.73);
-    const phase=t*.42+mode*.68;
-    const flex=sin(phase);
-    const cols=['#ff161d','#f5111b','#ff3932','#e8141a'];
-    const size=min(1.45,max(.82,w/1350));
-    const yaw=pointer[0],pitch=pointer[1];
-    g.lineCap='round';g.lineJoin='round';
-    const len=points.length, xPos=new Float32Array(len), yPos=new Float32Array(len);
-    const amap=points.map(([x,y,u])=>{
-      const bend=cos(7.7*u+phase*.47+mode*.24);
-      const twist=sin(10.5*u-1.5+1.23*flex+mode);
-      const swirl=cos(9.4*u+.81*flex);
-      return [x+.015*bend+u*.013*yaw,y+.04*sin(8*u+phase)+.026*pitch*bend,twist,swirl];
-    });
-    for(let i=0;i<count;i++){
-      const p=i/(count-1)*2-1;
-      const special=(i===3||i===count-2||i===Math.floor(count*.49));
-      const extrude=main?.09:.042;
-      const radius=wave*(main?1:.86);
-      const depth=p*extrude;
-      const height=p*radius*(narrow?.81:1);
-      const offset=sin(i*1.4+phase)*.006;
-      let j=0;
+    const {ctx:g,w,h}=s, small=smallScreen.matches, end=mode===3;
+    const time=t*.42,dy=sin(time)+pointer[1]*.6,dx=cos(time*.65)+pointer[0]*.2;
+    const threads=19;
+    g.lineCap='round';
+    g.strokeStyle='#ff312e';
+    for(let i=0;i<threads;i++){
+      const u=i/(threads-1),p=u-.5,twist=sin(time+u*.36);
       g.beginPath();
-      for(const [x,y,twist,swirl] of amap){
-        const z=depth*swirl+offset;
-        const f=1/(1-z);
-        const X=w*((x-cx+z*.153*yaw)*f+cx);
-        const Y=h*((y-.5+height*twist+z*.3*pitch+p*p*swirl*.022)*f+.5);
-        xPos[j]=X;yPos[j]=Y;g.lineTo(X,Y);j++;
+      if(end){
+        g.moveTo(w*(.31+.25*u),h*1.14);
+        g.bezierCurveTo(w*(.46+.2*u),h*(.63+.06*dy),w*(.76-.12*u),h*(1.22-.65*u),1.11*w,h*(-.31+.4*u));
+      }else if(small){
+        g.moveTo(-.08*w,h*(.78+.22*p));
+        g.bezierCurveTo(.29*w,h*(.43+.06*p+.042*dy),.57*w,h*(1.05+.19*p),w*1.08,h*(.54-.26*p+.035*dx));
+      }else{
+        g.moveTo(w*(.155+.22*u),1.075*h);
+        g.bezierCurveTo(w*(.53+.03*dx),h*(.61+.28*p+.028*dy),w*(.67-.08*p),h*(.95+.19*p+.06*twist),w*(.804+dx*.009),h*(.522-.05*p));
+        g.bezierCurveTo(w*(.9+.08*p),h*(.25+.02*dy),w*(.98-.07*p),h*(.53+.18*p),w*1.12,h*(.04-.5*p+.06*dy));
       }
-      const strength=main?(special?.94:.33+.31*abs(sin(i*1.3))):(mode===2?.18:(special?.96:.48));
-      if(special&&mode!==2){
-        g.strokeStyle='#f8151c';g.globalAlpha=.085;g.lineWidth=(i===3?8:5)*size;g.stroke();
-        g.globalAlpha=.15;g.lineWidth=3.5*size;g.stroke();
-      }
-      g.globalAlpha=strength;g.strokeStyle=cols[i%4];g.lineWidth=(special?1.52:.69)*size;g.stroke();
-      if((i%3===0||special)&&mode!==2){
-        const head=Math.floor(((t*(.078+.024*(i%4))+i*.43578)%1)*len);
-        const tail=max(0,head-(special?7:2));
-        g.globalAlpha=.92;g.strokeStyle=special?'#ff7566':'#ff3432';g.lineWidth=(special?1.5:1.04)*size;
-        g.beginPath();
-        for(let l=tail;l<=head;l++)g.lineTo(xPos[l],yPos[l]);g.stroke();
-      }
+      g.globalAlpha=(end?.58:.76)*(.40+.55*u);
+      g.lineWidth=(i===threads-1?1.12:.66)*min(1.35,max(.91,w/1500));g.stroke();
     }
     g.globalAlpha=1;
   }
-  function drawPortrait(){
-    back.clear();front.clear();
-    ribbon(back,time,0);
-    flecks(back,false,time);
-    ribbon(front,time,1);
-    flecks(front,true,time);
-    back.dirty=front.dirty=false;
+  function drawCover(){
+    back.clear();ribbon(back,time,0);back.dirty=false;
   }
   // Cross sections follow the normal plane of a torus knot.
   const curves=[
@@ -250,7 +166,7 @@
     pending=0;
     if(document.hidden)return;
     const modal=document.querySelector('dialog[open]');
-    const live=!modal&&(back.show||mini.show||outro.show);
+    const live=!modal&&(visible(back)||mini.show||outro.show);
     if(now-last<30&&!stopped&&(live||popup)){request();return}
     const dt=min(.055,(now-last)*.001);last=now;
     let more=false;
@@ -266,17 +182,17 @@
         pointer[0]+=(target[0]-pointer[0])*.075;
         pointer[1]+=(target[1]-pointer[1])*.075;
       }
-      if(back.show&&(!stopped||back.dirty||front.dirty))drawPortrait();
+      if(visible(back)&&(!stopped||back.dirty))drawCover();
       if(mini.show&&(!stopped||mini.dirty))renderKnot(mini,time*.79,0,true);
       if(outro.show&&(!stopped||outro.dirty)){
-        outro.clear();ribbon(outro,time*.84,3);flecks(outro,false,time,true);outro.dirty=false;
+        outro.clear();ribbon(outro,time*.84,3);outro.dirty=false;
       }
       more=live&&!stopped;
     }
     if(more)request();
   }
   function refresh(){
-    [front,back,mini,outro].forEach(s=>s.dirty=true);
+    [back,mini,outro].forEach(s=>s.dirty=true);
     request();
   }
   function setIcon(b,id,label){
@@ -292,6 +208,7 @@
     refresh();
   }
   pause.addEventListener('click',()=>changePause(!stopped));
+  document.addEventListener('courtik-camera',request);
   document.addEventListener('visibilitychange',request);
   reduced.addEventListener('change',()=>changePause(reduced.matches));
   changePause(stopped);
@@ -320,6 +237,7 @@
     const items=[...document.querySelectorAll('.knot-tabs button')];
     items.forEach((b,i)=>b.addEventListener('click',()=>{
       items.forEach(a=>a.setAttribute('aria-pressed',String(b===a)));
+      s.el.setAttribute('aria-label','3D-модель «'+b.textContent+'». Потяните, чтобы повернуть.');
       shape=i;s.dirty=true;request();
     }));
     update();

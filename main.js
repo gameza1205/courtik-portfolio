@@ -1,4 +1,16 @@
 (() => {
+  const questions=document.querySelectorAll('.faq-row button');
+  for(const button of questions){
+    button.addEventListener('click',()=>{
+      for(const row of questions){
+        const open=row===button;
+        row.setAttribute('aria-expanded',String(open));
+        document.getElementById(row.getAttribute('aria-controls')).toggleAttribute('inert',!open);
+      }
+    });
+  }
+})();
+(() => {
   'use strict';
   const $ = (selector,root=document)=>root.querySelector(selector);
   const all = (selector,root=document)=>[...root.querySelectorAll(selector)];
@@ -56,251 +68,178 @@
   }
   const drive=transmission();
 
-  // Every wheel owns its angle, momentum and controls. Project fragments
-  // stay local to the gallery, so selecting a service never alters its route.
-  function wheel(root,onService){
-    const services=!!onService, dial=$('.services',root);
-    const stage=$('.wheel-stage',root),track=$('.wheel-track',root);
-    const cards=all('.wheel-card',root),dots=all('.wheel-indicators button',root);
-    const stories=all('.wheel-story',root),anchors=all('.project-anchor',root).map(el=>'#'+el.id);
-    const titles=stories.map(el=>$('h3',el).textContent);
-    const count=cards.length,step=2*Math.PI/count;
-    const shaft=services?1:0,cog=$('.coupler svg',root);
-    const mod=n=>(n%count+count)%count;
-    const delta=n=>mod(n+count/2)-count/2;
-    const names=cards.map(el=>el.getAttribute('aria-label'));
-    const scale=$('.wheel-scale',root);
-    const ticks=document.createElementNS('http://www.w3.org/2000/svg','path');
-    const marks=ticks.cloneNode();
-    marks.setAttribute('class','register-marks');
-    scale.append(ticks,marks);
-    function drawScale(angle,power){
-      let path='',accents='';
-      for(let i=0;i<60;i++){
-        const a=(i/60+angle/Math.PI)%1*Math.PI;
-        const x=Math.cos(a),y=Math.sin(a),h=i%6===0?13:6;
-        const tick='M'+(600-x*588).toFixed(1)+' '+(80+y*73).toFixed(1)+'l'+(x*h).toFixed(1)+' '+(-y*h).toFixed(1);
-        if(i%12<2)accents+=tick;
-        else path+=tick;
-      }
-      ticks.setAttribute('d',path);
-      marks.setAttribute('d',accents);
-      marks.style.opacity=String(.4+.6*power);
-    }
-    let pos=Math.max(0,anchors.indexOf(location.hash)),goal=pos,selected=-1;
-    let reach=0,speed=0,raf=0,stamp=0,grab=null,blockClick=false,cardWidth=0,radius=0,camera=0,lift=0,small=false;
-    const live=$('.wheel-live',root);
-    function activate(n){
-      const index=mod(n);
-      if(index===selected)return;
-      const moveFocus=stories[selected]?.contains(document.activeElement)||document.activeElement===cards[selected];
-      selected=index;
-      $('.wheel-count b',root).textContent=String(index+1).padStart(2,'0');
-      cards.forEach((card,i)=>{
-        const on=i===index;
-        card.tabIndex=on?0:-1;
-        card.toggleAttribute('data-current',on);
-        dots[i].setAttribute('aria-pressed',String(on));
-        if(services){
-          card.setAttribute('aria-pressed',String(on));
-          return;
-        }
-        card.setAttribute('aria-label',on?names[i]:'Показать проект «'+titles[i]+'»');
-        if(card.tagName==='A'){
-          if(on){
-            card.setAttribute('href','boroda.html');
-            card.removeAttribute('role');
-          }else{
-            card.removeAttribute('href');
-            card.setAttribute('role','button');
-          }
-        }else if(on)card.setAttribute('aria-haspopup','dialog');
-        else card.removeAttribute('aria-haspopup');
-        stories[i].toggleAttribute('data-current',on);
-        stories[i].inert=!on;
-        stories[i].setAttribute('aria-hidden',String(!on));
-      });
-      if(moveFocus)cards[index].focus({preventScroll:true});
-      if(services){
-        onService(index);
-        live.textContent=names[index]+', услуга '+(index+1)+' из '+count;
-      }else live.textContent=titles[index]+', проект '+(index+1)+' из '+count;
-    }
-    let previousPos=pos,coupled=0,nudge=0,power=0;
-    drive.bind(shaft,(offset,rotation,force)=>{
-      nudge=offset;coupled=rotation;power=force;
-      drawWheel();
+  // Shared navigation for page scroll, direct links, swipes and keyboard.
+  const page=$('#projects'),cards=all('.wheel-card'),stories=all('.wheel-story');
+  const anchors=all('.project-anchor').map(el=>'#'+el.id),track=$('.deck'),spreads=all('.spread');
+  const backdrop=$('#studio .tint');
+  const mod=n=>(n+cards.length)%cards.length;
+  const stage=$('.showcase',page);
+  let active=-1,shown=-1,tour,fadeTimer;
+
+  function showProject(n){
+    if(n===shown)return;
+    const moveFocus=shown>=0&&spreads[shown].contains(document.activeElement);
+    shown=n;
+    spreads.forEach((panel,i)=>{
+      panel.inert=i!==n;
+      panel.setAttribute('aria-hidden',String(i!==n));
+      panel.classList.toggle('onstage',i===n);
+      stories[i].toggleAttribute('data-current',i===n);
     });
-    function paint(){
-      const travel=pos-previousPos;
-      previousPos=pos;
-      if(travel)drive.turn(shaft,travel);
-      activate(Math.round(pos));
-      drawWheel();
-    }
-    function drawWheel(){
-      const pose=pos+(grab||!motion()?0:nudge);
-      const rim=pos-coupled;
-      cog.style.transform='rotate('+((services?-1:1)*rim*150)+'deg)';
-      for(let i=0;i<count;i++){
-        const d=delta(i-pose),a=d*step,side=Math.sin(a),depth=1-Math.cos(a);
-        let x,y,z,yaw;
-        if(services){
-          // Three objects share a wider, shallower ellipse. Account for the
-          // perspective divide to keep both side objects within thumb reach.
-          const fit=.62+.38*Math.min(1,d*d);
-          z=-camera*depth*(small ? .31 : .22);
-          x=reach*side*fit*(1-z/camera)/Math.sin(step);
-          y=-lift*depth;
-          yaw=-side*(small?8:13);
-        }else{
-          const fit=1-.50*Math.pow(Math.max(0,1-d*d),1.25);
-          x=radius*side*fit;z=-radius*depth;y=-lift*depth;
-          yaw=-(small?33:39)*side;
-        }
-        const card=cards[i];
-        card.style.transform='perspective('+camera+'px) translate3d('+x+'px,'+y+'px,'+z+'px) rotateY('+yaw+'deg)';
-        card.style.zIndex=String(10+Math.round(100*(2-depth)));
-        const alpha=services ? Math.min(1,Math.max(0,(2-depth)*2.5))*(1-depth*.15) : Math.min(1,Math.max(0,(1.89-depth)*1.8));
-        card.style.opacity=alpha;
-        card.style.pointerEvents=alpha<.2?'none':'auto';
-        card.style.setProperty('--shade',Math.min(.82,depth*.48));
-      }
-      // A mechanical index follows the angular travel between projects.
-      drawScale((1-mod(rim)/count)*Math.PI,power);
-      if(services){
-        const angles=cards.map((_,i)=>-Math.sin((i-pose)*step)*.29);
-        dial.dispatchEvent(new CustomEvent('service-angle',{detail:angles}));
-      }
-    }
-    function resize(){
-      const width=stage.clientWidth;
-      cardWidth=cards[0].offsetWidth;small=services ? matchMedia('(max-width:750px)').matches : width<751;
-      reach=width*(small ? .348 : .328);
-      camera=cardWidth*(services ? 3 : small ? 1.38 : 1.55);
-      radius=cardWidth*(small?1.26:1.42);
-      lift=services ? stage.clientHeight*.117 : cardWidth*(small ? .06 : .07);
-      paint();
-    }
-    function frame(t){
-      raf=0;
-      if(grab?.moved){paint();return}
-      const dt=stamp?Math.min((t-stamp)/1000,.18):1/60;
-      stamp=t;
-      // Analytic critically damped spring, independent of display refresh.
-      const k=14.5,x=pos-goal,v=speed+k*x,decay=Math.exp(-k*dt);
-      pos=goal+(x+v*dt)*decay;
-      speed=(speed-k*v*dt)*decay;
-      if(!motion()||Math.abs(pos-goal)+Math.abs(speed)*.025<.001){
-        pos=goal;speed=stamp=0;
-      }else schedule();
-      paint();
-    }
-    function schedule(){if(!raf)raf=requestAnimationFrame(frame)}
-    function turn(target,write=true){
-      goal=Math.round(target);
-      if(write&&anchors.includes(location.hash)&&location.hash!==anchors[mod(goal)])
-        history.replaceState(history.state,'',anchors[mod(goal)]);
-      if(!motion()){pos=goal;speed=0;paint()}
-      if(!raf)stamp=0;
-      schedule();
-    }
-    function to(i,write=true){turn(goal+delta(i-goal),write)}
-    function fromHash(){
-      const idx=anchors.indexOf(location.hash);
-      if(idx>=0)to(idx,false);
-    }
-    if(anchors.length){
-      addEventListener('hashchange',fromHash);
-      addEventListener('pageshow',fromHash);
-    }
-    $('.wheel-prev',root).onclick=()=>turn(goal-1);
-    $('.wheel-next',root).onclick=()=>turn(goal+1);
-    dots.forEach((b,i)=>b.onclick=()=>to(i));
-    root.addEventListener('keydown',e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.target.closest('.plan-content'))return;
-      if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-      e.preventDefault();
-      if(e.key==='Home'||e.key==='End')to(e.key==='Home'?0:count-1);
-      else turn(goal+(e.key==='ArrowRight'?1:-1));
-      if(e.target.closest('.wheel-indicators'))dots[mod(goal)].focus({preventScroll:true});
-    });
-    track.addEventListener('dragstart',e=>e.preventDefault());
-    // Resolve a neighbouring cover before the individual demo click handlers.
-    track.addEventListener('click',e=>{
-      const card=e.target.closest('.wheel-card'),index=cards.indexOf(card);
-      if(index<0)return;
-      const dragged=blockClick&&e.detail>0;
-      if(services||dragged||index!==selected||selected!==mod(goal)){
-        e.preventDefault();e.stopPropagation();
-        if(!dragged)to(index);
-      }
-    },true);
-    track.addEventListener('pointerdown',e=>{
-      if(grab||!e.isPrimary||e.button!==0)return;
-      e.stopPropagation();
-      blockClick=false;
-      // Let the browser pan vertically. Capture only horizontal movement.
-      grab={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX,time:e.timeStamp,start:pos,moved:false,v:0};
-    });
-    track.addEventListener('pointermove',e=>{
-      if(!grab||e.pointerId!==grab.id)return;
-      const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
-      if(!grab.moved){
-        if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
-        if(Math.abs(dy)>Math.abs(dx)){grab=null;return}
-        track.setPointerCapture(e.pointerId);
-        grab.moved=true;blockClick=true;
-        track.classList.add('spinning');
-      }
-      const unit=services ? reach : cardWidth*(small ? .82 : .70);
-      const elapsed=Math.max(5,e.timeStamp-grab.time);
-      const v=(grab.last-e.clientX)*1000/(unit*elapsed);
-      grab.v=grab.v*.5+v*.5;grab.last=e.clientX;grab.time=e.timeStamp;
-      pos=grab.start-dx/unit;speed=0;schedule();
-    });
-    function settle(e){
-      if(e.type==='lostpointercapture'&&e.target!==track)return;
-      if(!grab||e.pointerId!==undefined&&grab.id!==e.pointerId)return;
-      const g=grab;grab=null;track.classList.remove('spinning');
-      if(!g.moved)return;
-      speed=e.type==='pointerup'&&e.timeStamp-g.time<90?Math.max(-5,Math.min(5,g.v)):0;
-      const travel=pos-g.start;
-      let target=Math.round(pos+speed*.10);
-      if(target===Math.round(g.start)&&Math.abs(travel)>.18)target+=Math.sign(travel);
-      stamp=0;turn(target);
-    }
-    for(const type of ['pointerup','pointercancel','lostpointercapture','blur'])window.addEventListener(type,settle);
-    // A vertical wheel scroll can leave at either end. Horizontal trackpad
-    // gestures, drags and explicit controls can spin past either end.
-    let lastWheel=-Infinity,amount=0,direction=0,consumed=false,turnTime=0;
-    track.addEventListener('wheel',e=>{
-      if(e.ctrlKey||e.metaKey||grab||e.defaultPrevented)return;
-      const sideways=e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY);
-      const value=sideways&&e.deltaX?e.deltaX:e.deltaY;
-      if(!value)return;
-      const dir=Math.sign(value),idx=mod(goal);
-      const compact=e.deltaMode===0&&Math.abs(value)<50;
-      const gap=e.timeStamp-lastWheel;
-      if(gap>(compact?155:90)||dir!==direction||e.timeStamp-turnTime>550&&consumed){amount=0;consumed=false}
-      direction=dir;lastWheel=e.timeStamp;
-      if(!sideways){
-        const r=stage.getBoundingClientRect();
-        if(r.top<mast.offsetHeight-25||r.bottom>innerHeight+25)return;
-        if(!consumed&&((dir<0&&idx===0)||(dir>0&&idx===count-1)))return;
-      }
-      if(!e.cancelable)return;
-      e.preventDefault();
-      if(consumed)return;
-      amount+=Math.abs(value)*(e.deltaMode===1?17:e.deltaMode===2?500:1);
-      if(amount>=30){consumed=true;turnTime=e.timeStamp;turn(goal+dir)}
-    },{passive:false});
-    resize();
-    new ResizeObserver(resize).observe(stage);
-    new ResizeObserver(resize).observe(cards[0]);
-    return to;
+    $('[role="status"].wheel-live').textContent=stories[n].querySelector('h3').textContent+', проект '+(n+1)+' из '+cards.length;
+    backdrop.dataset.scene=page.dataset.scene=spreads[n].classList[1];
+    if(moveFocus)cards[n].focus({preventScroll:true});
   }
-  wheel($('#projects'));
+
+  function finishFocus(){
+    stage.removeEventListener('transitionend',finishBlend);
+    clearTimeout(fadeTimer);
+    stage.classList.remove('dimming','changing');
+    for(const panel of spreads)panel.classList.remove('leaving');
+    showProject(active);
+  }
+  function canFade(){
+    return shown>=0&&motion()&&tour?.nearProjects()&&!document.hidden;
+  }
+  function blendPreviews(){
+    if(active===shown||!canFade())return finishFocus();
+    // Only switch the palette once the old waves and copy have disappeared.
+    spreads[shown].classList.add('leaving');
+    stage.classList.replace('dimming','changing');
+    showProject(active);
+    // Keep both panels until the incoming image actually finishes rendering.
+    stage.addEventListener('transitionend',finishBlend);
+    fadeTimer=setTimeout(finishBlend,1600); // Transition cancelled or suppressed.
+  }
+  function finishBlend(event){
+    if(event&&(event.target!==spreads[shown]||event.propertyName!=='opacity'))return;
+    stage.removeEventListener('transitionend',finishBlend);
+    clearTimeout(fadeTimer);
+    stage.classList.remove('changing');
+    spreads.forEach(panel=>panel.classList.remove('leaving'));
+    if(active!==shown)startFade();
+  }
+  function startFade(){
+    if(!canFade())return finishFocus();
+    // A quick scroll can change the destination without replaying the fade.
+    // Backtracking before the preview changes restores the current project.
+    if(stage.classList.contains('changing'))return;
+    if(active===shown)return finishFocus();
+    if(stage.classList.contains('dimming'))return;
+    const fadeOut=210;
+    stage.style.setProperty('--waves-out',fadeOut+'ms');
+    stage.classList.add('dimming');
+    fadeTimer=setTimeout(blendPreviews,fadeOut+160);
+  }
+  function chooseProject(index,dir=1,write=true){
+    const n=mod(index);
+    if(active===n)return;
+    const prev=active;
+    active=n;
+    if(write&&anchors.includes(location.hash))history.replaceState(null,'',anchors[n]);
+    if(prev>=0)drive.turn(0,dir*Math.min(mod(prev-n),mod(n-prev)));
+    startFade();
+  }
+  reduced.addEventListener('change',()=>{if(reduced.matches)finishFocus()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)finishFocus()});
+  function jump(index){
+    const n=mod(index);
+    chooseProject(n,index<active?-1:1);
+    tour?.seek('projects',n);
+  }
+  // Keep the controls outside the swipe surface. Measure the actual gutters.
+  const moons=[];
+  for(const direction of [-1,1]){
+    const moon=document.createElement('button');
+    const left=direction<0, key=left?'moon-prev':'moon-next';
+    moon.type='button';
+    moon.className='moon '+key;
+    moon.setAttribute('aria-label',left?'Предыдущий проект':'Следующий проект');
+    moon.innerHTML=`<span class="moon-shift"><svg aria-hidden="true" viewBox="0 0 160 360">
+      <defs>
+        <linearGradient id="${key}-light" x1="0" x2=".18" y1="0" y2="1">
+          <stop stop-color="currentColor" stop-opacity=".16"/>
+          <stop offset=".25" stop-color="currentColor"/>
+          <stop offset=".46" stop-color="white"/>
+          <stop offset=".59" stop-color="var(--ice)"/>
+          <stop offset=".82" stop-color="currentColor"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity=".05"/>
+        </linearGradient>
+        <path id="${key}-body" d="M142 15 C-14 80 -14 280 142 345 C18 274 18 86 142 15Z"/>
+      </defs>
+      <g class="moon-float">
+        <path d="M111 12 C-22 98 -22 262 111 348" fill="none" stroke="currentColor" opacity=".46" stroke-width=".8"/>
+        <path d="M85 34 C-17 121 -17 239 85 326" fill="none" stroke="var(--ice)" opacity=".32" stroke-width=".65" stroke-dasharray="1 6"/>
+        <use href="#${key}-body" fill="currentColor" style="filter:blur(13px)" opacity=".8"/>
+        <use href="#${key}-body" fill="url(#${key}-light)"/>
+        <path d="M142 15 C18 86 18 274 142 345" stroke="white" opacity=".7" fill="none" stroke-width=".95"/>
+        <g fill="var(--ice)"><circle cx="24" cy="118" r="2"/><circle cx="60" cy="298" r="1.4"/><circle cx="96" cy="23" r="1.2"/></g>
+        <path class="moon-spark" d="M111 12 C-22 98 -22 262 111 348" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" pathLength="100" stroke-dasharray=".5 100"/>
+      </g>
+      <path class="moon-arrow" d="M111 164 L95 180 111 196" stroke="var(--ice)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </svg></span>`;
+    stage.append(moon);
+    moons.push(moon);
+    moon.addEventListener('click',()=>jump(active+direction));
+    const shift=moon.firstElementChild;
+    moon.addEventListener('pointermove',e=>{
+      if(!motion()||e.pointerType==='touch')return;
+      const r=moon.getBoundingClientRect();
+      shift.style.transform='translate('+((e.clientX-r.left-r.width/2)*.17)+'px,'+((e.clientY-r.top-r.height/2)*.11)+'px)';
+    });
+    moon.addEventListener('pointerleave',()=>shift.style.transform='');
+  }
+  const cover=page.querySelector('.cover');
+  const fitMoons=()=>{
+    const gap=Math.max(0,(stage.clientWidth-cover.offsetWidth)/2);
+    for(const moon of moons){
+      moon.style.width=Math.max(0,gap-2)+'px';
+      moon.style.height=Math.min(cover.offsetHeight*.91,gap*2.35)+'px';
+    }
+  };
+  const moonSize=new ResizeObserver(fitMoons);
+  moonSize.observe(stage);moonSize.observe(cover);fitMoons();
+  function fromHash(){
+    const idx=anchors.indexOf(location.hash);
+    if(idx>=0)chooseProject(idx,idx<active?-1:1,false);
+  }
+  chooseProject(Math.max(0,anchors.indexOf(location.hash)),1,false);
+  addEventListener('hashchange',fromHash);
+  addEventListener('pageshow',fromHash);
+  page.addEventListener('keydown',e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='Home'||e.key==='End')jump(e.key==='Home'?0:cards.length-1);
+    else jump(active+(e.key==='ArrowRight'?1:-1));
+  });
+  let drag=null,suppress=false;
+  track.addEventListener('dragstart',e=>e.preventDefault());
+  track.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    suppress=false;
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId,index:active};
+  });
+  track.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!suppress&&Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>8){drag=null;return}
+    // A horizontal gesture selects a direction only. Never drag the artwork.
+    if(!suppress&&Math.abs(dx)>9){
+      suppress=true;
+      track.setPointerCapture(e.pointerId);
+    }
+  });
+  function drop(e){
+    if(!drag||e.pointerId!==undefined&&e.pointerId!==drag.id)return;
+    const dx=e.clientX-drag.x,{index}=drag;
+    drag=null;
+    if(active===index&&e.type==='pointerup'&&suppress&&Math.abs(dx)>34)jump(active-Math.sign(dx));
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture','blur'])window.addEventListener(name,drop);
+  track.addEventListener('click',e=>{
+    if(suppress&&e.detail){e.preventDefault();e.stopPropagation();suppress=false}
+  },true);
+
   $('#year').textContent=String(new Date().getFullYear());
   function mobile(open){
     nav.classList.toggle('visible',open);
@@ -316,9 +255,10 @@
     const extent=document.documentElement.scrollHeight-innerHeight;
     const atEnd=scrollY>=extent-4;
     $('.read-line').style.transform='scaleX('+Math.max(0,Math.min(1,scrollY/Math.max(1,extent)))+')';
-    let active=0;
+    mast.classList.toggle('scrolled',scrollY>20);
+    let active=-1;
     for(let i=0;i<sections.length;i++){
-      if(sections[i].getBoundingClientRect().top<=mast.offsetHeight+80)active=i;
+      if(sections[i].getBoundingClientRect().top<=Math.max(mast.offsetHeight+80,innerHeight*.44))active=i;
     }
     if(atEnd)active=sections.length-1;
     links.forEach((a,i)=>{
@@ -333,7 +273,7 @@
     waiting=true;
   }
   addEventListener('scroll',checkSection,{passive:true});
-  addEventListener('resize',()=>{checkSection();if(innerWidth>750)mobile(false)});
+  addEventListener('resize',()=>{checkSection();if(innerWidth>760)mobile(false)});
   current();
   new ResizeObserver(checkSection).observe(document.body);
   const plans=[
@@ -368,24 +308,52 @@
       ]
     }
   ];
-  let picked=0;
+  let picked=0, stepIndex=0;
+  const stepTabs=all('.step-nav button');
+  function selectStep(n,force=false){
+    if(n===stepIndex&&!force)return;
+    const d=n<stepIndex?-1:1;stepIndex=n;
+    const steps=all('#steps .beat');
+    stepTabs.forEach((b,i)=>{
+      b.setAttribute('aria-pressed',String(i===n));
+      b.setAttribute('aria-label','0'+(i+1)+'. '+plans[picked].stages[i][0]);
+      b.classList.toggle('seen',i<n);
+      steps[i].hidden=i!==n;
+    });
+    if(!motion()||force)return;
+    [...steps[n].children].forEach((el,i)=>{
+      el.getAnimations().forEach(a=>a.cancel());
+      el.animate([{opacity:0,transform:'translateY('+(d*26)+'px)',clipPath:d>0?'inset(0 0 70%)':'inset(70% 0 0)'},
+        {opacity:1,transform:'none',clipPath:'inset(0)'}],{duration:490,easing:'cubic-bezier(.19,.8,.2,1)',delay:i*65,fill:'backwards'});
+    });
+  }
+  function goToStep(index){
+    const n=Math.max(0,Math.min(index,3));
+    selectStep(n);
+    tour?.seek('plan',n);
+  }
+  stepTabs.forEach((button,n)=>button.onclick=()=>goToStep(n));
+  $('.step-nav').addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    goToStep(e.key==='Home'?0:e.key==='End'?3:stepIndex+(e.key==='ArrowRight'?1:-1));
+    stepTabs[stepIndex].focus({preventScroll:true});
+  });
   function setPlan(n){
     picked=n;
     const plan=plans[n];
     const sample=$('.plan-example');
     sample.href=['#boroda','#work-apex','#work-kadr'][n];
     sample.textContent=['Пример сайта — «Борода»','Пример сервиса — Apex Drive','Пример бота — «Кадр»'][n];
-    $('#plan-title').textContent=plan.title+'. '+plan.duration;
+    $('#plan-title').textContent=plan.title;
     $('#plan-text').textContent=plan.text;
     $('#steps').replaceChildren(...plan.stages.map(([title,text],i)=>{
-      const step=document.createElement('details');
-      step.name='stage';
-      const head=document.createElement('summary'),num=document.createElement('span');
-      num.className='order';num.textContent=String(i+1).padStart(2,'0');
-      head.append(num,title);
-      const note=document.createElement('p');note.className='detail-text';note.textContent=text;
-      step.append(head,note);step.open=i===0;return step;
+      const item=document.createElement('div'), head=document.createElement('h3');
+      const note=document.createElement('p');
+      head.textContent=title;note.textContent=text;item.className='beat';
+      item.append(head,note);return item;
     }));
+    selectStep(stepIndex,true);
   }
   function choices(selector,initial,action){
     const buttons=all(selector+' button');
@@ -396,10 +364,23 @@
     buttons.forEach((b,i)=>b.addEventListener('click',()=>activate(i)));
     activate(initial);
   }
-  const selectService=wheel($('#plan'),setPlan);
-  all('[data-service]').forEach(link=>link.addEventListener('click',()=>{
-    selectService(Number(link.dataset.service));
-  }));
+  const services=$('.services');
+  function switchService(n){
+    drive.turn(1,n-picked);
+    setPlan(n);
+    const buttons=all('.service-item');
+    buttons.forEach((b,i)=>b.toggleAttribute('data-current',n===i));
+    const angles=buttons.map((_,i)=>Math.sin((n-i)*Math.PI*2/3)*.29);
+    services.dispatchEvent(new CustomEvent('service-angle',{detail:angles}));
+    lastType=n;
+    renderScope();
+    if(motion()){
+      for(const el of [$('.summary'),$('#options')]){
+        el.getAnimations().forEach(a=>a.cancel());
+        el.animate([{opacity:.3,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'});
+      }
+    }
+  }
   const modal=$('#modal'),body=$('#modal-body');
   function open(id,heading,kind='Демо проекта'){
     $('#modal-title').textContent=heading;$('#modal-kind').textContent=kind;
@@ -428,7 +409,7 @@
       $('#discount-row').hidden=!discount;
       $('#discount').textContent='−'+money(discount);
       $('#total').textContent=money(base-discount+(delivery.checked?2000:0));
-      $('#rate').textContent=discount?'Скидка 10% за аренду от 7 дней уже учтена.':'До скидки 10% осталось '+(7-d)+' '+(d===6?'день':d<3?'дней':'дня')+'.';
+      $('#rate').textContent=discount?'Скидка 10% за аренду от 7 дней уже учтена.':'До скидки 10% '+(d===6?'остался 1 день':'осталось '+(7-d)+(d<3?' дней':' дня'))+'.';
     }
     choices('.car-tabs',0,i=>{rate=[15000,17000,21000][i];update()});
     days.addEventListener('input',update);delivery.addEventListener('change',update);
@@ -550,7 +531,7 @@
   };
   all('[data-demo]').forEach(button=>button.addEventListener('click',()=>{
     const name=button.dataset.demo;
-    open('demo-'+name,$('#title-'+name).textContent,'Интерактивное демо');
+    open('demo-'+name,button.dataset.brand,'Интерактивное демо');
     if(name==='apex')rental();
     if(name==='forma')architecture();
     if(name==='kadr')kadr();
@@ -577,6 +558,25 @@
   ];
   const drafts=formats.map(()=>({features:new Set(),note:'',when:'',example:''}));
   let lastType=0;
+  function renderScope(){
+    const draft=drafts[picked];
+    $('#options').replaceChildren(...formats[picked].features.map(title=>{
+      const button=document.createElement('button');
+      button.type='button';button.textContent=title;
+      const mark=()=>button.setAttribute('aria-pressed',String(draft.features.has(title)));
+      mark();
+      button.onclick=()=>{
+        if(draft.referenceFeature===title)draft.referenceFeature=null;
+        if(draft.features.has(title))draft.features.delete(title);
+        else draft.features.add(title);
+        lastType=picked;
+        mark();
+      };
+      return button;
+    }));
+  }
+  choices('.services',0,switchService);
+  modal.addEventListener('close',renderScope);
   function showBrief(initial,example=''){
     if(example)drafts[initial].example=example;
     open('brief','Обсудить проект','Черновик для Telegram');
@@ -662,7 +662,7 @@
     };
   }
   all('[data-brief]').forEach(button=>button.addEventListener('click',()=>{
-    showBrief(button.closest('#plan')?picked:lastType);
+    showBrief(button.closest('#services')?picked:lastType);
   }));
 
   function similar(name,example){
@@ -673,7 +673,11 @@
     draft.features.add(item.feature);
     showBrief(item.type,example||item.example);
   }
-  all('[data-similar]').forEach(b=>b.onclick=()=>similar(b.dataset.similar));
+  tour=createCourtikMotion({
+    count:cards.length, motion, step:selectStep, project:n=>chooseProject(n,n<active?-1:1,false),
+    currentProject:()=>active, currentStep:()=>stepIndex
+  });
+
   // The standalone landing page can link directly to a prefilled project brief.
   if(location.hash==='#brief-boroda'){
     history.replaceState(null,'','#boroda');

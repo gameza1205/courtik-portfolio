@@ -164,10 +164,9 @@
   let W=0,H=0,clock=0,previous=0,scheduled=0,dirty=true;
   const pointer=[0,0],target=[0,0],tiles=[],links=[];
   const paused=()=>hero.classList.contains('paused');
-  const sections=[...document.querySelectorAll('.work,#plan,#contact,footer')];
+  const sections=[...document.querySelectorAll('#services,#about,#contact,footer')];
   let narrow=false,scene,fullHeight;
   let phase=0,focusHeight=0;
-  const hubs=[...document.querySelectorAll('.coupler')];
   let feed=0,effort=0,source=0,runStart=0,runEnd=0;
   const driveOff=matchMedia('(prefers-reduced-motion: reduce)');
   document.addEventListener('wheel-drive',({detail})=>{
@@ -187,68 +186,36 @@
   // Each anchor is relative to the actual section, including expanded accordions.
   function anchors(){
     const keys=[];
-    const base=narrow?min(67,scene.w*.143):min(136,scene.w*.075,scene.h*.16);
-    const large=narrow?min(88,W*.18):min(153,W*.098);
-    const key=(x,y,size)=>keys.push([x,y,size]);
-    const lead=(x,y,r)=>key(scene.x+x*scene.w,scene.y+y*scene.h,base*r);
-    const project=bounds(sections[0]);
-    const [plan,contact,footer]=sections.slice(-3).map(bounds);
-    const at=(box,x,y,r=1)=>key(x*W,box.y+y*box.h,large*r);
-    const [upper,lower]=hubs.map(bounds);
-    const hub=(box,r)=>key(box.x+box.w/2,box.y+box.h/2,large*r);
-    runStart=upper.y+upper.h*.5;
-    runEnd=lower.y+lower.h*.5;
-
-    if(narrow){
-      key(W*.74,-130,base*.86);
-      key(W*.77,64,base*.82);
-      key(W*.938,scene.y*.47,base*.76);
-      lead(.948,.04,.74);lead(.94,.31,.8);lead(.873,.52,.9);
-      lead(.715,.703,1);lead(.46,.79,1.08);lead(.225,.766,1.13);
-      lead(.098,.793,1.12);lead(.054,.946,1.02);
-      const tech=bounds(document.querySelector('.tech'));
-      at(tech,.16,.51,.75);
-      at(tech,.61,1.06,.86);
-      at(project,.874,-.105,.99);
-      const artwork=bounds(sections[0].querySelector('.visual'));
-      at(artwork,.948,.04,.90);at(artwork,.954,.56,.88);
-      hub(upper,.86);
-      at(project,.93,.675,.96);at(project,.82,.955,1);
-      at(plan,.52,.008,1);at(plan,.192,.094,.94);
-      hub(lower,.86);
-      at(plan,.294,.437,.93);at(plan,.864,.61,1.05);
-      at(plan,.301,.837);at(plan,.132,.985);
-      at(contact,.39,.255);at(contact,.85,.514);at(contact,.91,.808);
-      at(footer,.689,.45,.95);at(footer,.553,2.4,.85);
-    }else{
-      key(scene.x+scene.w*.812,-150,base*.68);
-      lead(.642,-.014,.66);lead(.531,.19,.72);lead(.502,.39,.8);
-      lead(.515,.58,.92);lead(.582,.742,1);
-      lead(.707,.814,1.1);lead(.853,.792,1.14);
-      lead(.928,.823,1.16);lead(.957,1.012,1.12);
-      const tech=bounds(document.querySelector('.tech'));
-      at(tech,.918,.972,.86);
-      at(project,.789,-.15,.88);
-      at(project,.843,.113,.98);at(project,.946,.418,1.02);
-      hub(upper,.91);
-      at(project,.77,.94,1.01);
-      at(plan,.54,.035,.97);at(plan,.26,.18,.98);
-      hub(lower,.91);
-      at(plan,.09,.636,1.02);at(plan,.199,.809,1.06);
-      at(contact,.613,.075,1);at(contact,.887,.41,.95);at(contact,.83,.823,1.01);
-      at(footer,.683,.465,.96);at(footer,.535,2.72,.92);
-    }
-    // Keep two spare links outside the last visible tile as the phase wraps.
-    const tail=keys[keys.length-1];
-    key(tail[0]-large,tail[1]+2*large,tail[2]);
+    const large=narrow?min(88,W*.18):min(160,W*.102);
+    const key=(x,y,r=1)=>keys.push([x*W,y,r*large]);
+    const [plan,about,contact,footer]=sections.map(bounds);
+    const at=(box,x,y,r=1)=>key(x,box.y+y*box.h,r);
+    runStart=plan.y;
+    runEnd=plan.y+plan.h*.47;
+    at(plan,1.19,-.12,1.37);
+    at(plan,.87,.03,1.39);
+    at(plan,.63,.18,1.26);
+    at(plan,.87,.35,1.08);
+    at(plan,.957,.67,.95);
+    at(plan,.79,.885,.99);
+    at(about,.55,.09,1.09);
+    at(about,.495,.49,.96);
+    at(about,.285,.755,.95);
+    at(contact,.08,.14,1.12);
+    at(contact,.55,.55,1.23);
+    at(footer,.65,.46,1.08);
+    at(footer,.93,2.4,.97);
     return keys;
   }
-
   // Construct one length-parametrised spine. Use the same link index on either
   // side of a tile boundary, so depth, orientation and enamel colour match.
   function buildSpine(){
     const keys=anchors(), path=[];
-    const copyZones=[...document.querySelectorAll('.story,.summary,#steps,#contact .wrap')].map(bounds);
+    const copyZones=[...document.querySelectorAll('.bio,.faq,.summary,.scope,#contact .wrap,.service-item,.section-title,.technology')].map(el=>{
+      const box=bounds(el);
+      const shift=new DOMMatrixReadOnly(getComputedStyle(el).transform==='none'?undefined:getComputedStyle(el).transform).m42;
+      box.y-=shift;return box;
+    });
     let distance=0;
     const length=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
     for(let i=0;i<keys.length-1;i++){
@@ -275,7 +242,7 @@
       const tangent=Math.atan2(w[1]-u[1],w[0]-u[0]);
       const y=mix(a[1],b[1],v);
       const x=mix(a[0],b[0],v), size=mix(a[2],b[2],v);
-      const underCopy=Number(copyZones.some(box=>y>box.y-10&&y<box.y+box.h+8&&
+      const underCopy=Number(copyZones.some(box=>y>box.y-size*.41&&y<box.y+box.h+size*.41&&
         x>box.x-size*.28&&x<box.x+box.w+size*.28));
       links.push({x,y,size,underCopy,tx:cos(tangent),ty:sin(tangent),n});
     }
@@ -324,7 +291,8 @@
     narrow=matchMedia('(max-width:750px)').matches;
     scene=bounds(stage);
     H=narrow?544:704;
-    const scale=min(gl?2:1.55,max(gl?1:1.35,devicePixelRatio||1),sqrt(13000000/(W*fullHeight)));
+    const topTail=max(0,bounds(sections[0]).y-H*.55);
+    const scale=min(gl?2:1.55,max(gl?1:1.35,devicePixelRatio||1),sqrt(11500000/(W*max(1,fullHeight-topTail))));
     const width=Math.round(W*scale),height=Math.round(H*scale);
     if(canvas.width!==width||canvas.height!==height){
       canvas.width=width;canvas.height=height;
@@ -334,7 +302,8 @@
     resetInput();
     bodies.length=pool.length=links.length-1;
     setGuide(follow(lastScroll)+feed,true);
-    const length=Math.ceil(fullHeight/H);
+    const start=Math.floor(topTail/H);
+    const length=max(0,Math.ceil(fullHeight/H)-start);
     while(tiles.length>length)tiles.pop().ctx.canvas.remove();
     for(let i=0;i<length;i++){
       if(!tiles[i]){
@@ -343,7 +312,8 @@
         tiles[i]={ctx:el.getContext('2d')};
       }
       const tile=tiles[i],el=tile.ctx.canvas;
-      tile.top=H*i;
+      tile.top=H*(i+start);
+      el.style.position='absolute';el.style.top=tile.top+'px';
       if(el.width!==width||el.height!==height){el.width=width;el.height=height}
       el.style.height=H+'px';
 
@@ -578,7 +548,7 @@
   }
   function layout(tile,scroll,t){
     let count=0;
-    const recess=.58*smooth(0,scene.h*.57,scroll);
+
     for(let n=0;n<bodies.length;n++){
       const node=bodies[n],{p,size,id,roll,grip,cover,flash}=node;
       const y=p[1];
@@ -587,8 +557,6 @@
       const prev=bodies[max(0,n-1)].p,next=bodies[min(bodies.length-1,n+1)].p;
       const dx=next[0]-prev[0],dy=next[1]-prev[1];
       const heading=Math.atan2(dy,dx),elevation=Math.atan2(next[2]-prev[2],hypot(dx,dy));
-      const heroWeight=smooth(scene.y-.05*scene.h,scene.y+.24*scene.h,y)*
-        (1-smooth(scene.y+.78*scene.h,scene.y+scene.h*1.04,y));
       const twist=.74+(id&1)*PI*.5+.14*sin(.48*id-t*.68)+.58*Math.tanh(roll/.58);
       const local=id+5*Math.round(feed/5);
       const focus=abs(local)<2 ? (local===0 ? .38 : .105) : 0;
@@ -602,8 +570,8 @@
       const age=t-rippleTime;
       const glint=(1-smooth(.22,.96,age))*(1-smooth(.12,2.1,abs(abs(id-rippleId)-age*21)));
       const shine=min(1,flash+.21*abs(sin(t*1.04-id*.24))+.85*glint);
-      const base=mix(min(.98,.44+focus+.22*shine),(narrow ? .24 : .30)+focus*.25,cover);
-      const opacity=min(.99,mix(base,max(base,.98-recess),heroWeight)+tension*mix(.44,.115,cover));
+      const base=mix(.12+focus*.27+.065*shine,narrow?.032:.041,cover);
+      const opacity=min(.91,base+tension*mix(.45,.095,cover));
       // The softbox reflection changes with depth and the swing of the metal.
       const light=.155*sin(t*1.12-.38*id)+.26*roll+.32*p[2]/size+.36*tension;
       const tilt=.095*sin(.82*t+.27*id)+.24*glint+.12*Math.tanh(node.spin*.26);
@@ -614,7 +582,7 @@
   }
 
   function hit(event){
-    if(paused()||dialog.open||event.target.closest('a,button:not(.work),input,summary,header,.btn,.art'))return null;
+    if(paused()||dialog.open||event.target.closest('.hero,#projects,#plan,a,button,input,summary,header,.btn,.art,details,.summary,.story'))return null;
     let d=Infinity,chosen=null;
     for(const node of bodies){
       const {p,size}=node;
@@ -761,6 +729,7 @@
     if(document.hidden||dialog.open||!W||!H)return;
     const stop=paused();
     const y=scrollPosition();
+    if(y+innerHeight<runStart&&!drag)return;
     if(y!==lastScroll||drag)activeUntil=now+1250;
     // During scrolling and settling, match the browser's animation cadence.
     const active=now<activeUntil||!!hover;
