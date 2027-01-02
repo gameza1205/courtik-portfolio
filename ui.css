@@ -15,7 +15,10 @@
 }
 *{box-sizing:border-box}
 body,h1,h2,h3,p{margin:0}
+/* Keep animated sections inside the viewport without creating a sticky scroll container. */
+html{overflow-x:hidden;overscroll-behavior-x:none}
 body{position:relative;overflow-x:clip}
+main{overflow-x:clip;max-width:100%}
 ::selection{background:var(--red);color:white}
 [hidden]{display:none!important}
 a,button,input,textarea{-webkit-tap-highlight-color:transparent}
