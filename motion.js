@@ -1,23 +1,31 @@
 // Skip transient scenes during a fling. Scroll itself stays native.
 (()=>{
  const root=document.documentElement;
- let y=scrollY,last=performance.now(),timer=0;
+ let timer=0,previous=scrollY;
+ const samples=[];
  function settle(){
    timer=0;
+   samples.length=0;
    root.classList.remove('flinging');
    document.dispatchEvent(new Event('courtik-settled'));
  }
  addEventListener('scroll',()=>{
-   const now=performance.now(),dy=Math.abs(scrollY-y),dt=Math.max(8,now-last);
-   y=scrollY;last=now;
-   if(dy<1)return;
-   if(dy>innerHeight*.19 || dy/dt>1.55 || (timer && dy/dt>.48)){
+   // Require nearly a full viewport in one burst. Isolated wheel ticks
+   // and high-refresh displays can otherwise produce misleading speeds.
+   const now=performance.now(),y=scrollY;
+   const height=Math.max(600,innerHeight);
+   const jump=Math.abs(y-previous);
+   previous=y;
+   while(samples.length && now-samples[0].time>85)samples.shift();
+   const distance=samples.length?Math.abs(y-samples[0].y):0;
+   samples.push({time:now,y});
+   if(jump>=1.2*height || distance>=height*(timer ? .72 : .85)){
      if(!timer){root.classList.add('flinging');document.dispatchEvent(new Event('courtik-fling'))}
      clearTimeout(timer);
-     timer=setTimeout(settle,125);
+     timer=setTimeout(settle,70);
    }
  },{passive:true});
- addEventListener('pageshow',()=>{y=scrollY;if(timer){clearTimeout(timer);settle()}});
+ addEventListener('pageshow',()=>{previous=scrollY;samples.length=0;if(timer){clearTimeout(timer);settle()}});
 })();
 // One native scroll position drives both reels, all text and the 3D camera.
 // Wheel and touch events stay with the browser, including momentum and back.
